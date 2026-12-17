@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}파일관리 - Python 스케줄러{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/file_ui_page4.css?v=5">{% endblock %}
+{% block scripts %}<script src="/static/js/file_ui_page4.js?v=5" defer></script>{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">USER FILES</p>
+    <h1>파일관리</h1>
+    <p class="muted">USER_FILE에 저장된 작업용 Python 파일을 확인하고 새 파일을 추가합니다.</p>
+  </div>
+</section>
+
+<div class="file-manager-grid">
+  <section class="panel file-list-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>작업 파일</h2>
+        <!-- <p class="muted">USER_FILE 폴더의 .py 파일</p> -->
+      </div>
+      <button class="button button-quiet" id="refresh-scripts" type="button">새로고침</button>
+    </div>
+    <div class="script-filter-field">
+      <!-- <label for="script-filter">파일명 필터</label> -->
+      <input
+        id="script-filter"
+        type="search"
+        placeholder="파일명 검색"
+        autocomplete="off"
+      >
+    </div>
+    <label class="script-select-label" for="script-list">파일 선택</label>
+    <select id="script-list" class="script-select" size="10" aria-label="작업 파일 선택">
+      <option value="" selected>파일 목록을 불러오는 중입니다.</option>
+    </select>
+  </section>
+
+  <section class="panel script-editor-panel">
+    <div class="panel-heading">
+      <div>
+        <h2 id="editor-title">파일을 선택하세요</h2>
+        <p class="muted" id="editor-hint">선택한 파일의 내용이 여기에 표시됩니다.</p>
+      </div>
+      <div class="script-header-actions">
+        <button class="button button-quiet" id="edit-script" type="button" disabled>편집</button>
+        <button class="button button-primary" id="add-script" type="button">＋ 추가</button>
+      </div>
+    </div>
+
+    <div class="script-filename-field" id="script-filename-field" hidden>
+      <label for="script-filename">새 파일 이름</label>
+      <input
+        id="script-filename"
+        type="text"
+        maxlength="128"
+        placeholder="my_job.py"
+        autocomplete="off"
+        aria-describedby="script-filename-hint"
+      >
+      <small id="script-filename-hint">영문자, 한글, 숫자 등을 사용하고 .py 확장자를 포함하세요.</small>
+    </div>
+
+    <label class="code-label" for="script-code">Python 코드</label>
+    <textarea
+      id="script-code"
+      class="script-code"
+      rows="24"
+      spellcheck="false"
+      readonly
+      placeholder="파일을 선택하거나 ＋ 추가를 눌러 새 코드를 작성하세요."
+    ></textarea>
+
+    <div class="script-editor-actions" id="script-editor-actions" hidden>
+      <button class="button button-quiet" id="test-script" type="button" disabled>문법 검사</button>
+      <button class="button button-primary" id="save-script" type="button" disabled>저장</button>
+      <button class="button button-quiet" id="cancel-script" type="button" disabled>취소</button>
+    </div>
+    <p class="script-editor-status" id="editor-status" role="status" aria-live="polite"></p>
+  </section>
+</div>
+{% endblock %}

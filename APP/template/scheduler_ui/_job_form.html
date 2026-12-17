@@ -1,0 +1,75 @@
+<form id="job-form" class="form-stack">
+  <label>
+    작업 이름
+    <input
+      name="title"
+      required
+      maxlength="120"
+      placeholder="예: 매일 데이터 정리"
+    >
+  </label>
+  <label>
+    실행 파일
+    <select name="job_file" id="job-file" required>
+      <option value="">파일 목록을 불러오는 중입니다.</option>
+    </select>
+  </label>
+
+  <fieldset>
+    <legend>실행 일정</legend>
+    <div class="schedule-switch">
+      <label>
+        <input type="radio" name="type" value="cron" checked>
+        매일 지정 시각
+      </label>
+      <label>
+        <input type="radio" name="type" value="interval">
+        반복 간격
+      </label>
+    </div>
+
+    <div id="cron-fields" class="field-row">
+      <label>
+        시
+        <input name="cron_hour" type="number" min="0" max="23" value="9">
+      </label>
+      <label>
+        분
+        <input name="cron_minute" type="number" min="0" max="59" value="0">
+      </label>
+    </div>
+
+    <div id="interval-fields" class="field-row" hidden>
+      <label>
+        시간
+        <input
+          name="interval_hour"
+          type="number"
+          min="0"
+          max="8760"
+          value="1"
+        >
+      </label>
+      <label>
+        분
+        <input name="interval_minute" type="number" min="0" max="59" value="0">
+      </label>
+    </div>
+  </fieldset>
+
+  <label class="checkbox-label">
+    <input name="inUse" type="checkbox" checked>
+    저장 후 예약 활성화
+  </label>
+
+  <div class="form-actions">
+    {% if in_dialog %}
+    <button class="button button-quiet" id="cancel-job-edit" type="button">
+      취소
+    </button>
+    {% else %}
+    <a class="button button-quiet" href="/schedule/job_ui">취소</a>
+    {% endif %}
+    <button class="button button-primary" type="submit">저장</button>
+  </div>
+</form>

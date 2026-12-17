@@ -1,0 +1,165 @@
+.file-manager-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 20px;
+}
+
+.file-list-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.file-list-panel,
+.script-editor-panel {
+  min-width: 0;
+}
+
+.file-list-panel .panel-heading {
+  align-items: flex-start;
+}
+
+.file-list-panel .panel-heading .button {
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+
+.script-filter-field {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+
+.script-filter-field input,
+.script-select {
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  overflow: auto;
+}
+
+.script-filter-field input:focus,
+.script-select:focus {
+  border-color: var(--primary);
+  outline: 3px solid #547c9e24;
+}
+
+.script-select-label {
+  display: block;
+  margin-bottom: 7px;
+}
+
+.script-select:disabled {
+  color: var(--muted);
+}
+
+.script-editor-panel .panel-heading {
+  align-items: flex-start;
+}
+
+.script-header-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.script-editor-panel .panel-heading h2 {
+  overflow-wrap: anywhere;
+}
+
+.script-filename-field {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 18px;
+}
+
+.script-filename-field input {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.script-filename-field input:focus,
+.script-code:focus {
+  border-color: var(--primary);
+  outline: 3px solid #547c9e24;
+}
+
+.script-filename-field input.is-duplicate,
+.script-filename-field input.is-duplicate:focus {
+  border-color: var(--danger);
+  color: var(--danger);
+  outline-color: #c4323226;
+}
+
+.script-filename-field small[data-state="error"] {
+  color: var(--danger);
+}
+
+.code-label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 650;
+}
+
+.script-code {
+  display: block;
+  width: 100%;
+  min-height: 420px;
+  resize: vertical;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font-family: Consolas, "Cascadia Code", monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  tab-size: 4;
+  white-space: pre;
+}
+
+.script-code[readonly] {
+  background: #f8f9fa;
+}
+
+.script-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.script-editor-status {
+  min-height: 1.5em;
+  margin: 12px 0 0;
+  color: var(--muted);
+}
+
+.script-editor-status[data-state="error"] {
+  color: var(--danger);
+}
+
+.script-editor-status[data-state="success"] {
+  color: var(--primary-dark);
+}
+
+@media (max-width: 900px) {
+  .file-manager-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .script-code {
+    min-height: 320px;
+  }
+}

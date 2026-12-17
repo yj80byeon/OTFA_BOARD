@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}작업 관리 - Python 스케줄러{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="/static/css/scheduler_ui_page1.css?v=13">
+<link rel="stylesheet" href="/static/css/scheduler_ui_page2.css?v=1">
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/scheduler_ui_page1.js?v=14" defer></script>
+<script src="/static/js/scheduler_ui_page2.js?v=2" defer></script>
+{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">SCHEDULES</p>
+    <h1>예약 작업</h1>
+    <p class="muted">USER_FILE 폴더의 Python 스크립트를 예약하고 실행합니다.</p>
+  </div>
+  <a class="button button-primary" href="/schedule/add_job">＋ 작업 추가</a>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <h2>작업 목록</h2>
+      <p class="muted">실행 중이거나 예약된 작업을 확인하세요.</p>
+    </div>
+    <div class="job-list-tools">
+      <div class="connection-info">
+        <span id="job-live-status" class="live-status" role="status" aria-live="polite">
+          실시간 연결 중...
+        </span>
+        <time id="live-clock" class="live-clock" aria-label="현재 시각"></time>
+      </div>
+      <button class="button button-quiet" id="refresh-jobs" type="button">새로고침</button>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>상태</th>
+          <th>작업</th>
+          <th>실행 파일</th>
+          <th>일정</th>
+          <th class="w150">최근 실행</th>
+          <th class="w150">다음 실행</th>
+          <th class="history-heading">실행 결과</th>
+          <th>관리</th>
+        </tr>
+      </thead>
+      <!-- JavaScript가 API에서 받은 작업별 행을 이 위치에 추가합니다. -->
+      <tbody id="jobs-table">
+        <tr>
+          <td colspan="8" class="empty-state">작업을 불러오는 중입니다.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<dialog id="job-edit-dialog" class="job-edit-dialog" aria-labelledby="form-title">
+  <div class="job-edit-dialog-heading">
+    <div>
+      <p class="eyebrow">JOB CONFIGURATION</p>
+      <h2 id="form-title">작업 수정</h2>
+      <p class="muted">작업 설정을 수정합니다.</p>
+    </div>
+    <button class="button button-quiet" id="close-job-edit" type="button">
+      닫기
+    </button>
+  </div>
+  <section class="panel form-panel">
+    {% set in_dialog = true %}
+    {% include "scheduler_ui/_job_form.html" %}
+  </section>
+</dialog>
+{% endblock %}

@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}통계 대시보드 - Python 스케줄러{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="/static/css/dashboard.css?v=19">
+{% endblock %}
+{% block scripts %}
+<script src="/static/vendor/echarts/echarts.min.js?v=5.6.0" defer></script>
+<script src="/static/js/dashboard.js?v=21" defer></script>
+{% endblock %}
+{% block content %}
+<section class="page-heading dashboard-heading">
+  <div>
+    <p class="eyebrow">USAGE OVERVIEW</p>
+    <h1>사용현황 대시보드</h1>
+    <p class="muted">사용자 접속, 계정 구성, 예약 작업 실행 현황입니다.</p>
+  </div>
+
+  <div class="dashboard-filters">
+    <label>
+      기준 날짜
+      <input id="selected-date" type="date">
+    </label>
+    <label>
+      접속 추이
+      <select id="date-range">
+        <option value="7">최근 7일</option>
+        <option value="14">최근 14일</option>
+        <option value="30">최근 30일</option>
+      </select>
+    </label>
+    <button class="button button-primary" id="refresh-dashboard" type="button">
+      조회
+    </button>
+  </div>
+</section>
+
+<p id="dashboard-error" class="dashboard-error" role="alert" hidden></p>
+
+<div class="dashboard-overview-grid">
+  <article class="panel dashboard-panel user-distribution-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>부서별 사용자</h2>
+        <!-- <p class="muted">현재 등록된 계정 수</p> -->
+      </div>
+    </div>
+    <div id="department-chart" class="rose-chart" role="img" aria-label="부서별 사용자 그래프"></div>
+  </article>
+
+  <article class="panel dashboard-panel user-distribution-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>권한별 사용자</h2>
+        <!-- <p class="muted">현재 등록된 계정 수</p> -->
+      </div>
+    </div>
+    <div id="level-chart" class="rose-chart" role="img" aria-label="권한별 사용자 그래프"></div>
+  </article>
+
+  <section class="metric-grid" aria-label="주요 통계">
+    <article class="metric-card">
+      <span class="metric-label">기준일 접속 사용자</span>
+      <strong id="selected-day-users" class="metric-value">—</strong>
+    </article>
+    <article class="metric-card">
+      <span class="metric-label">기준일 페이지 방문</span>
+      <strong id="page-visit-count" class="metric-value">—</strong>
+    </article>
+    <article class="metric-card">
+      <span class="metric-label">기준일 작업 실행</span>
+      <strong id="job-run-count" class="metric-value">—</strong>
+    </article>
+  </section>
+</div>
+
+<div class="dashboard-grid">
+  <section class="panel dashboard-panel dashboard-wide">
+    <div class="panel-heading">
+      <div>
+        <h2>접속 현황</h2>
+        <p class="muted">선택한 접속 추이 기간의 일별·페이지별 현황</p>
+      </div>
+    </div>
+    <div class="access-chart-controls">
+      <div id="access-chart-mode-switch" class="access-chart-mode-switch" role="group" aria-label="그래프 종류 선택">
+        <button type="button" data-mode="daily" aria-pressed="true" class="is-selected">일별 접속자</button>
+        <button type="button" data-mode="pages" aria-pressed="false">페이지별 접속자</button>
+      </div>
+      <div id="page-access-metric-switch" class="page-access-metric-switch" role="group" aria-label="페이지별 그래프 지표 선택" hidden>
+        <button type="button" data-metric="unique_users" aria-pressed="true" class="is-selected">고유 사용자</button>
+        <button type="button" data-metric="visits" aria-pressed="false">방문 횟수</button>
+      </div>
+    </div>
+    <div id="access-chart" class="daily-access-chart" role="region" aria-label="접속 현황 그래프">
+      <div id="access-echart" class="daily-access-echart" role="img" aria-label="일별 접속 사용자 그래프"></div>
+    </div>
+    <div class="access-table-toolbar">
+      <p id="access-table-caption" class="muted hourly-table-caption">선택한 날짜의 접속 상세</p>
+      <label class="access-table-full-switch" for="access-table-full-view">
+        <input id="access-table-full-view" type="checkbox">
+        <span>전체 기간 표 보기</span>
+      </label>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead id="access-table-head">
+          <tr><th>날짜</th><th>고유 사용자</th><th>활동 기록</th></tr>
+        </thead>
+        <tbody id="access-table">
+          <tr><td colspan="3" class="empty-state">통계를 불러오는 중입니다.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel dashboard-panel dashboard-wide">
+    <div class="panel-heading">
+      <div>
+        <h2>날짜·시간별 작업 실행 횟수</h2>
+        <p class="muted">날짜별 카드에 00~23시를 5×5로 배치했습니다. 색이 진할수록 실행 횟수가 많습니다.</p>
+      </div>
+      <div class="hourly-heatmap-legend" aria-label="작업 실행 횟수 색상 범례">
+        <span>적음</span>
+        <span class="hourly-heatmap-swatch" data-level="0"></span>
+        <span class="hourly-heatmap-swatch" data-level="1"></span>
+        <span class="hourly-heatmap-swatch" data-level="2"></span>
+        <span class="hourly-heatmap-swatch" data-level="3"></span>
+        <span class="hourly-heatmap-swatch" data-level="4"></span>
+        <span>많음</span>
+      </div>
+    </div>
+    <div class="hourly-chart-scroll">
+      <div id="hourly-chart" class="hourly-chart" role="img" aria-label="날짜·시간별 작업 실행 횟수 히트맵"></div>
+    </div>
+    <div class="hourly-table-toolbar">
+      <p id="hourly-table-caption" class="muted hourly-table-caption">기준 날짜의 시간별 상세</p>
+      <label class="access-table-full-switch" for="hourly-table-full-view">
+        <input id="hourly-table-full-view" type="checkbox">
+        <span>전체 기간 표시</span>
+      </label>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead id="hourly-table-head"><tr><th>날짜</th><th>00시</th></tr></thead>
+        <tbody id="hourly-table">
+          <tr><td colspan="2" class="empty-state">통계를 불러오는 중입니다.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel dashboard-panel dashboard-wide">
+    <div class="panel-heading">
+      <div>
+        <h2>기준일 작업별 실행 결과</h2>
+        <p class="muted">완료와 실패 횟수를 작업별로 모았습니다.</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead id="job-run-table-head">
+          <tr>
+            <th>작업</th>
+            <th>Owner</th>
+            <th>전체 실행</th>
+            <th>성공</th>
+            <th>실패/시간 초과</th>
+          </tr>
+        </thead>
+        <tbody id="job-run-table">
+          <tr><td colspan="5" class="empty-state">통계를 불러오는 중입니다.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

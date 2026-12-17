@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}사용자 관리 - Python 스케줄러{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/user_manage_page1.css?v=5">{% endblock %}
+{% block scripts %}<script src="/static/js/user_manage_page1.js?v=3" defer></script>{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">ACCOUNTS</p>
+    <h1>사용자 관리</h1>
+    <p class="muted">계정과 작업 관리 권한을 관리합니다.</p>
+  </div>
+</section>
+
+<div class="content-grid">
+  <section class="panel">
+    <div class="panel-heading">
+      <div>
+        <h2>사용자 목록</h2>
+        <p class="muted">비밀번호는 표시되지 않습니다.</p>
+      </div>
+      <button class="button button-quiet" id="refresh-users" type="button">
+        새로고침
+      </button>
+    </div>
+    <div class="table-wrap">
+      <!-- JavaScript가 사용자 목록 API 응답으로 표 내용을 채웁니다. -->
+      <table>
+        <thead>
+          <tr>
+            <th>아이디</th>
+            <th>이름</th>
+            <th>부서</th>
+            <th>이메일</th>
+            <th>권한</th>
+            <th>가입일</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="users-table">
+          <tr>
+            <td colspan="6" class="empty-state">사용자를 불러오는 중입니다.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="panel user-form-panel">
+    <summary class="user-add-summary">사용자 추가</summary>
+    <div class="user-form-content">
+      <form id="user-form" class="form-stack">
+        <label>
+          아이디
+          <input name="user_id" required maxlength="80">
+        </label>
+        <label>
+          이름
+          <input name="name" required maxlength="100">
+        </label>
+        <label>
+          부서
+          <input name="dept" maxlength="100">
+        </label>
+        <label>
+          이메일
+          <input name="email" type="email" required maxlength="254" autocomplete="email">
+        </label>
+        <label>
+          초기 비밀번호
+          <input
+            name="password"
+            type="password"
+            required
+            minlength="6"
+            maxlength="1024"
+            pattern="[A-Za-z0-9]{6,}"
+            autocomplete="new-password"
+          >
+        </label>
+        <small>비밀번호는 영문,숫자를 사용하여 6자리 이상으로 구성하세요.</small>
+        <label id="level-field">
+          권한
+          <select name="level">
+            <option value="general">일반 사용자</option>
+            <option value="admin">관리자</option>
+            <option value="super">최고 관리자</option>
+          </select>
+        </label>
+        <button class="button button-primary" type="submit">사용자 생성</button>
+      </form>
+    </div>
+  </details>
+</div>
+{% endblock %}

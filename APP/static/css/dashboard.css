@@ -1,0 +1,442 @@
+/* 날짜와 기간 선택 상자를 페이지 제목 오른쪽에 배치합니다. */
+.dashboard-heading {
+  align-items: flex-end;
+}
+
+.dashboard-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.dashboard-filters label {
+  display: grid;
+  gap: 6px;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.dashboard-filters input,
+.dashboard-filters select {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.dashboard-error {
+  padding: 12px 15px;
+  border: 1px solid #f0caca;
+  border-radius: 8px;
+  background: #fff5f5;
+  color: #a12626;
+}
+
+/* 상단 요약 카드는 오른쪽 열에 세로로 배치합니다. */
+.metric-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin: 0;
+}
+
+.dashboard-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(150px, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.metric-card {
+  display: grid;
+  gap: 5px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+}
+
+.metric-label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.metric-value {
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+/* 차트와 표를 두 열로 보여주고 긴 항목은 전체 너비를 사용합니다. */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.dashboard-panel {
+  min-width: 0;
+}
+
+.dashboard-panel .panel-heading {
+  min-height: 45px;
+  margin-bottom: 14px;
+}
+
+.dashboard-panel .muted {
+  margin-top: 5px;
+  font-size: 12px;
+}
+
+.daily-access-chart {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: -30px;
+}
+
+.daily-access-echart {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 300px;
+}
+
+.access-chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.access-chart-mode-switch,
+.page-access-metric-switch {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #f2f4f7;
+}
+
+.page-access-metric-switch[hidden] {
+  display: none;
+}
+
+.access-chart-mode-switch button,
+.page-access-metric-switch button {
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #475467;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.access-chart-mode-switch button.is-selected,
+.page-access-metric-switch button.is-selected {
+  background: #fff;
+  color: #344054;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, .12);
+}
+
+.access-chart-mode-switch button:focus-visible,
+.page-access-metric-switch button:focus-visible {
+  outline: 2px solid #526de5;
+  outline-offset: 2px;
+}
+
+.access-table-full-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #475467;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.access-table-full-switch input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #526de5;
+}
+
+#access-table tr.is-selected-access-date td {
+  background: #eef2ff;
+  text-align: center;
+}
+
+#access-table-head th:first-child,
+#access-table td:first-child,
+#hourly-table-head th:first-child,
+#hourly-table td:first-child {
+  width: 100px;
+  min-width: 100px;
+  max-width: 100px;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+.dashboard-wide {
+  grid-column: 1 / -1;
+}
+
+.rose-chart {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 145px;
+  height: 155px;
+}
+
+.user-distribution-panel {
+  display: flex;
+  min-height: 210px;
+  flex-direction: column;
+}
+
+.user-distribution-panel .panel-heading {
+  min-height: 38px;
+  margin-bottom: 0;
+}
+
+.hourly-chart-scroll {
+  overflow-x: auto;
+  margin-bottom: 18px;
+}
+
+.hourly-chart {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  width: 100%;
+  padding: 8px 4px;
+  box-sizing: border-box;
+}
+
+.hourly-day-card {
+  display: block;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, box-shadow .15s;
+}
+
+.hourly-day-card:hover,
+.hourly-day-card.is-selected {
+  border-color: #526de5;
+  box-shadow: 0 0 0 2px rgb(82 109 229 / 12%);
+}
+
+.hourly-day-card:focus-visible {
+  outline: 2px solid #526de5;
+  outline-offset: 2px;
+}
+
+.hourly-day-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.hourly-day-date {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.hourly-day-total {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.hourly-day-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.hourly-heatmap-cell,
+.hourly-heatmap-swatch {
+  border: 1px solid rgb(27 31 36 / 8%);
+  border-radius: 3px;
+  box-sizing: border-box;
+}
+
+.hourly-heatmap-cell {
+  display: flex;
+  aspect-ratio: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #24292f;
+  line-height: 1;
+}
+
+.hourly-heatmap-cell.is-empty {
+  visibility: hidden;
+}
+
+.hourly-cell-hour {
+  font-size: 8px;
+}
+
+.hourly-cell-count {
+  max-width: 100%;
+  font-size: 8px;
+  font-weight: 650;
+  text-overflow: clip;
+}
+
+.hourly-heatmap-cell[data-level="0"],
+.hourly-heatmap-swatch[data-level="0"] {
+  background: #ebedf0;
+}
+
+.hourly-heatmap-cell[data-level="1"],
+.hourly-heatmap-swatch[data-level="1"] {
+  background: #9be9a8;
+}
+
+.hourly-heatmap-cell[data-level="2"],
+.hourly-heatmap-swatch[data-level="2"] {
+  background: #40c463;
+}
+
+.hourly-heatmap-cell[data-level="3"],
+.hourly-heatmap-swatch[data-level="3"] {
+  background: #30a14e;
+}
+
+.hourly-heatmap-cell[data-level="4"],
+.hourly-heatmap-swatch[data-level="4"] {
+  background: #216e39;
+}
+
+.hourly-heatmap-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 4px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.hourly-heatmap-legend .hourly-heatmap-swatch {
+  width: 12px;
+  height: 12px;
+}
+
+.hourly-table-caption {
+  margin: 0;
+}
+
+.access-table-toolbar,
+.hourly-table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.access-table-toolbar {
+  position: relative;
+  z-index: 1;
+}
+
+#hourly-table tr.is-selected-hourly-date td {
+  background: #eef2ff;
+}
+
+#job-run-table-head th:first-child,
+#job-run-table td:first-child {
+  text-align: left;
+}
+
+.dashboard-panel table {
+  font-size: 12px;
+}
+
+.dashboard-panel th,
+.dashboard-panel td {
+  padding: 5px 2px;
+  text-align: center;
+}
+
+#refresh-dashboard{
+  width: 65px;
+}
+@media (max-width: 900px) {
+  .metric-grid {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dashboard-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-wide {
+    grid-column: auto;
+  }
+
+  .user-distribution-panel {
+    min-height: 240px;
+  }
+
+  .rose-chart {
+    min-height: 185px;
+    height: 190px;
+  }
+}
+
+@media (max-width: 600px) {
+  .dashboard-heading {
+    align-items: flex-start;
+  }
+
+  .dashboard-filters {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .dashboard-filters label {
+    flex: 1 1 120px;
+  }
+
+  .dashboard-overview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .metric-grid {
+    grid-column: auto;
+    grid-template-columns: 1fr;
+  }
+
+  .metric-value {
+    font-size: 25px;
+  }
+}

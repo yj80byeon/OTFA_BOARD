@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>계정 도움말 - Python 스케줄러</title>
+  <link rel="stylesheet" href="/static/css/common.css">
+  <link rel="stylesheet" href="/static/css/login.css">
+  <script src="/static/js/login-account.js" defer></script>
+  <script src="/static/js/login-transition.js" defer></script>
+</head>
+<body class="login-page login-particles-page" data-mode="{{ mode }}">
+  <!-- 참고폴더 index.html과 같은 파티클 배경 레이어입니다. -->
+  <div id="particles" aria-hidden="true"></div>
+  <main class="login-card">
+    {% include "login/_header.html" %}
+    <section class="account-page-content" data-slide-panel>
+    {% if mode == "forgot_id" %}
+    <p class="muted">가입할 때 입력한 이름과 부서를 입력해 주세요.</p>
+    <form id="forgot-id-form" class="form-stack">
+      <label>이름<input name="name" required maxlength="100" autocomplete="name"></label>
+      <label>부서<input name="dept" maxlength="100"></label>
+      <button class="button button-primary button-wide" type="submit">아이디 확인</button>
+    </form>
+    {% elif mode == "forgot_password" %}
+    <p class="muted">등록된 이메일로 받은 10자리 코드를 입력해 새 비밀번호를 설정합니다.</p>
+    <form id="reset-request-form" class="form-stack">
+      <label>아이디<input name="user_id" required maxlength="80" autocomplete="username"></label>
+      <label>이메일<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+      <button class="button button-quiet button-wide" type="submit">인증 코드 받기</button>
+    </form>
+    <form id="reset-complete-form" class="form-stack account-secondary-form" hidden>
+      <label>인증 코드<input name="code" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="one-time-code"></label>
+      <label>새 비밀번호<input name="new_password" type="password" required minlength="6" maxlength="1024" pattern="[A-Za-z0-9]{6,}" autocomplete="new-password"></label>
+      <small>비밀번호는 영문,숫자를 사용하여 6자리 이상으로 구성하세요.</small>
+      <button class="button button-primary button-wide" type="submit">비밀번호 변경</button>
+    </form>
+    {% elif mode == "signup" %}
+    <p class="muted">이름, 이메일, 아이디와 비밀번호를 입력하면 바로 가입됩니다.</p>
+    <form id="signup-form" class="form-stack">
+      <label>이름<input name="name" required maxlength="100" autocomplete="name"></label>
+      <label>부서 <span class="optional">(선택)</span><input name="dept" maxlength="100"></label>
+      <label>이메일<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+      <label>아이디<input name="user_id" required maxlength="80" autocomplete="username"></label>
+      <label>비밀번호<input name="password" type="password" required minlength="6" maxlength="1024" pattern="[A-Za-z0-9]{6,}" autocomplete="new-password"></label>
+      <small>비밀번호는 영문,숫자를 사용하여 6자리 이상으로 구성하세요.</small>
+      <button class="button button-primary button-wide" type="submit">가입하기</button>
+    </form>
+    {% else %}
+    <h1>이메일 인증</h1>
+    <p class="muted">가입 시 입력한 아이디와 이메일, 메일로 받은 10자리 코드를 입력해 주세요.</p>
+    <form id="verify-email-form" class="form-stack">
+      <label>아이디<input name="user_id" required maxlength="80" autocomplete="username"></label>
+      <label>이메일<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+      <label>인증 코드<input name="code" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="one-time-code"></label>
+      <button class="button button-primary button-wide" type="submit">이메일 인증</button>
+      <button id="resend-email-code" class="button button-quiet button-wide" type="button">인증 코드 다시 받기</button>
+    </form>
+    {% endif %}
+    <p id="account-message" class="form-error" role="status" aria-live="polite"></p>
+    <a class="account-back-link" href="/login/">Back to Log-in</a>
+    </section>
+  </main>
+  <script src="/static/vendor/particles/particles.min.js" defer></script>
+  <script src="/static/js/login-particles.js" defer></script>
+</body>
+</html>

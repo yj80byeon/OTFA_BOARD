@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}로그 조회 - Python 스케줄러{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/log_view_page4.css?v=4">{% endblock %}
+{% block scripts %}<script src="/static/js/log_view_page4.js?v=3" defer></script>{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">APPLICATION LOGS</p>
+    <h1>로그 조회</h1>
+    <p class="muted">애플리케이션 동작과 로그인 기록을 확인합니다.</p>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="log-controls">
+    <div class="log-control-group">
+      <label>
+        종류
+        <select id="log-category">
+          <option value="app">애플리케이션</option>
+          <option value="session">사용자 세션</option>
+        </select>
+      </label>
+      <label>
+        날짜
+        <select id="log-date">
+          <option value="">최근 날짜</option>
+        </select>
+      </label>
+      <button class="button button-quiet" id="load-logs" type="button">조회</button>
+    </div>
+    <div class="log-filter-control">
+      <label for="log-filter">내용 필터</label>
+      <div class="log-filter-input-row">
+        <input
+          id="log-filter"
+          type="search"
+          placeholder="포함할 텍스트 입력"
+          autocomplete="off"
+        >
+        <button
+          class="button button-quiet"
+          id="clear-log-filter"
+          type="button"
+          aria-label="내용 필터 지우기"
+        >지우기</button>
+      </div>
+    </div>
+  </div>
+  <!-- JavaScript가 조회한 로그 줄을 안전하게 textContent로 표시합니다. -->
+  <pre id="log-output" class="log-output" aria-live="polite">로그를 불러오는 중입니다.</pre>
+</section>
+{% endblock %}

@@ -1,0 +1,698 @@
+/* 색상과 글꼴을 한곳에서 정해 모든 화면이 같은 분위기를 사용합니다. */
+:root {
+  color-scheme: light;
+  --ink: #1d2939;
+  --muted: #667085;
+  --muted-light: #9aa0ac;
+  --line: #d8dada;
+  --surface: #ffffff;
+  --canvas: #f7f8fa;
+  --primary: #547c9e;
+  --primary-dark: #416783;
+  --danger: #c43232;
+  font-family: "Bahnschrift Light", "Segoe UI", "Malgun Gothic", sans-serif;
+  font-size: 15px;
+}
+
+/* box-sizing을 통일하면 너비와 여백 계산이 쉬워집니다. */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+
+.w50{width: 50px;}
+.w150{width: 150px;}
+
+
+
+
+
+.otfa_box {
+  display: flex;
+  align-items: center;
+  font-family: "Bahnschrift", "Segoe UI", "Malgun Gothic", sans-serif;
+  font-size: 25px;
+  font-weight: 900;
+  line-height: 0.9;
+}
+
+.otfa-mini-box{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 0.9;
+  gap:2px;
+  border: 2px solid #547c9e;
+  background: #547c9e;
+  border-radius: 5px;
+  padding: 2px 5px 0px 5px;
+}
+.otfa-mini-box .tag{
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 0.9;
+}
+
+.otfa_text{
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  font-size: 12px;
+  font-weight: 100;
+  line-height: 0.9;
+  font-style: italic;
+  gap: 0px;
+  margin-left: 5px;
+}
+
+
+
+
+
+
+
+
+
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button,
+select {
+  cursor: pointer;
+}
+
+/* 좌측 메뉴와 본문을 나누는 기본 애플리케이션 프레임입니다. */
+.app-shell {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: 100vh;
+  transition: grid-template-columns .2s ease;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
+  padding: 15px 0px 14px 18px;
+  border-right: 1px solid var(--line);
+  background: #f8f9fa;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0px 36px 0;
+}
+
+.brand {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0;
+  color: #547c9e;
+  font-size: 18px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.sidebar-toggle {
+  display: grid;
+  width: 20px;
+  height: 32px;
+  flex: 0 0 20px;
+  place-items: center;
+  padding: 0;
+  margin-top:38px;
+  border: 1px solid var(--line);
+  border-top-left-radius: 6px;
+  border-bottom-left-radius: 6px;
+  border-right:none;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.sidebar-toggle.mini {
+  width: 32px;
+  height: 32px;
+  padding: 2px 5px;
+  border : 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.sidebar-toggle:hover {
+  background: #eeeff0;
+  color: var(--primary-dark);
+}
+
+.sidebar-toggle-icon {
+  border-radius: 6px;
+  transition: transform .2s ease;
+}
+
+.otfa-mark-collapsed {
+  display: none;
+}
+
+.sidebar-label {
+  margin: 0 10px 10px;
+  color: #98a2b3;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.sidebar-nav {
+  display: grid;
+  gap: 2px;
+}
+
+.sidebar-nav a {
+  position: relative;
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 11px;
+  border-right: 3px solid transparent;
+  /* border-radius: 6px; */
+  border-bottom: 1px solid var(--line);
+  color: #475467;
+  font-weight: 400;
+  transition: background .15s, color .15s;
+}
+
+.sidebar-nav a svg {
+  flex: 0 0 24px;
+}
+
+.sidebar-nav a:hover {
+  background: #eeeff0;
+  color: var(--primary-dark);
+}
+
+.sidebar-nav a.is-active {
+  background: #e8eef4;
+  border-right-color: #2470dc;
+  color: #2470dc;
+  font-weight: 800;
+}
+
+@media (min-width: 761px) {
+  html.sidebar-collapsed .app-shell {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  html.sidebar-collapsed .app-shell .sidebar {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  html.sidebar-collapsed .app-shell .sidebar-header {
+    flex-direction: column;
+    gap: 10px;
+    margin: 0 0 20px;
+  }
+
+  html.sidebar-collapsed .app-shell .brand {
+    align-items: center;
+  }
+
+  html.sidebar-collapsed .app-shell .otfa-mark-expanded,
+  html.sidebar-collapsed .app-shell .otfa_text,
+  html.sidebar-collapsed .app-shell .brand-name,
+  html.sidebar-collapsed .app-shell .sidebar-nav-label {
+    display: none;
+  }
+
+  html.sidebar-collapsed .app-shell .otfa-mark-collapsed {
+    display: inline;
+  }
+
+  html.sidebar-collapsed .app-shell .sidebar-toggle-icon {
+    transform: rotate(180deg);
+  }
+
+  html.sidebar-collapsed .app-shell .sidebar-nav a {
+    justify-content: center;
+    gap: 0;
+    padding: 9px 0;
+  }
+
+  html.sidebar-collapsed .app-shell .sidebar-nav a::after {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 8px);
+    z-index: 10;
+    padding: 7px 9px;
+    border-radius: 5px;
+    background: #202b40;
+    color: #fff;
+    content: attr(data-label);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-4px, -50%);
+    visibility: hidden;
+    transition: opacity .15s, transform .15s, visibility .15s;
+  }
+
+  html.sidebar-collapsed .app-shell .sidebar-nav a:hover::after,
+  html.sidebar-collapsed .app-shell .sidebar-nav a:focus-visible::after {
+    opacity: 1;
+    transform: translate(0, -50%);
+    visibility: visible;
+  }
+}
+
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0 6px;
+}
+
+.account-name {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.account-id {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.app-main {
+  min-width: 0;
+}
+
+.app-topbar {
+  display: flex;
+  height: 54px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 clamp(20px, 4vw, 56px);
+  border-bottom: 1px solid #e8eaed;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.topbar-account {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.topbar-account .account {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.topbar-account .button {
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* 페이지의 본문 너비를 제한하고 가운데에 배치합니다. */
+.container {
+  width: min(1500px, 100%);
+  margin: 20px auto 64px;
+  padding: 0 clamp(20px, 4vw, 56px);
+}
+
+.page-heading,
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.page-heading {
+  margin-bottom: 28px;
+}
+
+h1,
+h2,
+p {
+  margin-top: -5px;
+}
+
+h1 {
+  margin-bottom: 0px;
+  font-size: clamp(24px, 3vw, 30px);
+  letter-spacing: -.04em;
+}
+
+h2 {
+  margin-bottom: 6px;
+  font-size: 18px;
+}
+
+.muted,
+small,
+.optional {
+  color: var(--muted);
+}
+
+.muted {
+  margin-bottom: 20px;
+}
+
+.eyebrow {
+  margin-bottom: 8px;
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+
+/* 카드(panel)는 내용이 다른 배경과 구분되도록 감쌉니다. */
+.panel {
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.panel-heading {
+  margin-bottom: 20px;
+}
+
+/* 기본 버튼과 색상별 버튼 모양입니다. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 9px 15px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-weight: 650;
+  transition: background .15s, border-color .15s;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+.button-primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--primary-dark);
+}
+
+.button-quiet {
+  background: #fff;
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.button-quiet:hover:not(:disabled) {
+  background: #f8f9fc;
+  border-color: #cbd2df;
+}
+
+.button-danger {
+  background: #fff;
+  border-color: #f0caca;
+  color: var(--danger);
+}
+
+.button-danger:hover:not(:disabled) {
+  background: #fff5f5;
+}
+
+.button-small {
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.button-wide {
+  width: 100%;
+}
+
+/* 긴 표는 작은 화면에서 가로로 움직일 수 있게 감쌉니다. */
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th {
+  padding: 11px 12px;
+  color: #fff;
+  background: #547c9e;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+td {
+  padding: 14px 12px;
+  border-bottom: 1px solid #eef0f4;
+  vertical-align: middle;
+  font-size: 13px;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+tbody tr:nth-child(even) {
+  background: #fafafa;
+}
+
+tbody tr:hover {
+  background: #eaf4ff;
+}
+
+td strong,
+.table-subtitle {
+  display: block;
+}
+
+.table-subtitle {
+  margin-top: 4px;
+  font-size: 11px;
+}
+
+.empty-state {
+  padding: 36px 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.actions-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 190px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.badge-success {
+  background: #e8f7ef;
+  color: #18794e;
+}
+
+.badge-muted {
+  background: #f0f1f4;
+  color: #667085;
+}
+
+.badge-running {
+  margin-left: 5px;
+  background: #fff4d6;
+  color: #9a6700;
+}
+
+/* label과 입력 칸을 세로로 놓는 공통 폼 스타일입니다. */
+.form-stack {
+  display: grid;
+  gap: 17px;
+}
+
+.form-stack label,
+.log-controls label {
+  display: grid;
+  gap: 7px;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.form-stack input:not([type="checkbox"]):not([type="radio"]),
+.form-stack select,
+.log-controls select,
+.user-form-panel select {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #d0d5dd;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.table-wrap input[type="email"] {
+  width: 100%;
+  min-width: 180px;
+  min-height: 36px;
+  padding: 7px 9px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+}
+
+input:focus,
+select:focus {
+  outline: 3px solid #3659d926;
+  border-color: var(--primary) !important;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* API 결과를 잠시 화면 아래쪽에 보여주는 안내 상자입니다. */
+.toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 5;
+  max-width: min(440px, calc(100vw - 48px));
+  padding: 13px 17px;
+  border-radius: 8px;
+  background: #202b40;
+  color: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: .2s;
+}
+
+.toast-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toast-error {
+  background: #a12626;
+}
+
+/* 좁은 화면에서는 좌측 메뉴를 상단 메뉴로 바꿉니다. */
+@media (max-width: 760px) {
+  .app-shell {
+    display: block;
+  }
+
+  .sidebar {
+    position: static;
+    height: auto;
+    padding: 16px 0px 12px 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .sidebar-header {
+    margin: 0 8px 14px 0;
+  }
+
+  .brand {
+    margin: 0;
+  }
+
+  .sidebar-toggle {
+    display: none;
+  }
+
+  .sidebar-label {
+    display: none;
+  }
+
+  .sidebar-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .sidebar-nav a {
+    min-height: 36px;
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+
+  .container {
+    margin: 24px auto 44px;
+    padding: 0 16px;
+  }
+
+  .page-heading,
+  .panel-heading {
+    align-items: flex-start;
+  }
+
+  .panel {
+    padding: 17px;
+  }
+
+  .app-topbar {
+    height: 42px;
+    padding: 0 16px;
+  }
+}

@@ -1,0 +1,93 @@
+/* 로그 종류와 날짜를 한 줄로 선택할 수 있게 합니다. */
+.log-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.log-control-group {
+  display: flex;
+  flex: 1 1 580px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.log-control-group label {
+  width: min(230px, 40%);
+}
+
+.log-control-group .button {
+  min-width: 90px;
+}
+
+.log-filter-control {
+  flex: 0 1 320px;
+  margin-left: auto;
+}
+
+.log-filter-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.log-filter-control input {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #d0d5dd;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.log-filter-input-row .button {
+  min-width: 64px;
+}
+
+.log-filter-control input:focus {
+  outline: 3px solid #3659d926;
+  border-color: var(--primary);
+}
+
+/* 로그는 고정폭 글꼴과 밝은 입력 영역으로 읽기 쉽게 표시합니다. */
+.log-output {
+  min-height: 380px;
+  max-height: 68vh;
+  overflow: auto;
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: #344054;
+  font: 12px/1.65 Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .log-controls {
+    align-items: stretch;
+  }
+
+  .log-control-group {
+    flex: 1 1 100%;
+  }
+
+  .log-control-group label {
+    flex: 1 1 42%;
+    width: auto;
+  }
+
+  .log-filter-control {
+    flex: 1 1 100%;
+    width: auto;
+    margin-left: 0;
+  }
+}

@@ -1,0 +1,53 @@
+/* 작업 폼의 최대 너비를 정해 입력칸이 너무 길어지지 않게 합니다. */
+.form-panel {
+  max-width: 720px;
+}
+
+.form-panel fieldset {
+  display: grid;
+  gap: 18px;
+  margin: 4px 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.form-panel legend {
+  padding: 0 7px;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* 예약 종류와 시간 입력칸을 가로로 나란히 배치합니다. */
+.schedule-switch,
+.field-row {
+  display: flex;
+  gap: 22px;
+}
+
+.schedule-switch label,
+.checkbox-label {
+  display: flex !important;
+  align-items: center;
+  gap: 8px !important;
+}
+
+.field-row label {
+  width: min(180px, 50%);
+}
+
+.checkbox-label {
+  color: #344054;
+  font-size: 13px;
+}
+
+.checkbox-label input,
+.schedule-switch input {
+  accent-color: var(--primary);
+}
+
+/* JavaScript가 필요 없는 입력칸을 숨길 때 사용하는 규칙입니다. */
+[hidden] {
+  display: none !important;
+}

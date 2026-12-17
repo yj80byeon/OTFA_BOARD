@@ -1,0 +1,111 @@
+/* 사용자 목록과 사용자 생성 폼을 두 칸으로 나란히 배치합니다. */
+.content-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 20px;
+  align-items: start;
+}
+
+.user-form-panel {
+  position: sticky;
+  top: 20px;
+  width: 310px;
+  max-width: 100%;
+  justify-self: start;
+  padding: 0;
+  box-sizing: border-box;
+  transition: width 240ms ease-in-out;
+}
+
+.user-form-panel:not([open]),
+.user-form-panel.is-closing {
+  width: 190px;
+}
+
+.user-add-summary {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-radius: 8px;
+  color: var(--primary);
+  font-size: 16px;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.user-add-summary::-webkit-details-marker {
+  display: none;
+}
+
+.user-add-summary::after {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--muted);
+  content: "+";
+  font-size: 18px;
+  line-height: 1;
+}
+
+.user-add-summary:hover {
+  background: #f8f9fc;
+}
+
+.user-add-summary:focus-visible {
+  outline: 3px solid #3659d926;
+  outline-offset: 2px;
+}
+
+.user-form-panel[open] .user-add-summary {
+  border-bottom: 1px solid var(--line);
+  border-radius: 8px 8px 0 0;
+}
+
+.user-form-panel[open] .user-add-summary::after {
+  content: "−";
+}
+
+.user-form-content {
+  overflow: hidden;
+  opacity: 1;
+}
+
+.user-form-content > .form-stack {
+  padding: 20px;
+}
+
+.user-form-panel small {
+  margin-top: -12px;
+}
+
+#users-table select {
+  max-width: 150px;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+
+#users-table .actions-cell {
+  min-width: 145px;
+}
+
+/* 화면이 좁으면 사용자 추가 폼을 목록 아래로 이동합니다. */
+@media (max-width: 900px) {
+  .content-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .user-form-panel {
+    position: static;
+  }
+}

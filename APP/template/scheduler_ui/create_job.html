@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}작업 설정 - Python 스케줄러{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/scheduler_ui_page2.css">{% endblock %}
+{% block scripts %}<script src="/static/js/scheduler_ui_page2.js?v=2" defer></script>{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">JOB CONFIGURATION</p>
+    <h1 id="form-title">작업 추가</h1>
+    <p class="muted">실행할 파일은 USER_FILE 폴더에 있어야 합니다.</p>
+  </div>
+  <a class="button button-quiet" href="/schedule/job_ui">목록으로</a>
+</section>
+<section class="panel form-panel">
+  {% include "scheduler_ui/_job_form.html" %}
+</section>
+{% endblock %}

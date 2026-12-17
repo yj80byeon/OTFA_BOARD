@@ -1,0 +1,22 @@
+<div class="flex-h">
+  <div class="brand-mark" aria-hidden="true">PS</div>
+  <div>
+    <div class="eyebrow">O/T/F/A SCHEDULER</div>
+    <label>Welcome O.T.F.A</label>
+  </div>
+</div>
+<subtitle>
+  {% if needs_setup|default(false) %}
+  관리자 계정 만들기
+  {% elif mode|default("") == "forgot_id" %}
+  Find Identity
+  {% elif mode|default("") == "forgot_password" %}
+  Reset Password
+  {% elif mode|default("") == "signup" %}
+  Make Your Account
+  {% elif mode|default("") == "verify_email" %}
+  Verify Email
+  {% else %}
+  Welcome back!
+  {% endif %}
+</subtitle>

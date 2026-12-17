@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>로그인 - Python 스케줄러</title>
+  <link rel="stylesheet" href="/static/css/common.css">
+  <link rel="stylesheet" href="/static/css/login.css">
+  <script src="/static/js/login.js" defer></script>
+  <script src="/static/js/login-transition.js" defer></script>
+</head>
+<!-- data-needs-setup 값에 따라 login.js가 관리자 생성/로그인을 선택합니다. -->
+<body
+  class="login-page login-particles-page"
+  data-needs-setup="{{ 'true' if needs_setup else 'false' }}"
+  data-id-remember-days="{{ id_remember_days }}"
+>
+  <!-- 참고폴더 index.html과 같은 파티클 배경 레이어입니다. -->
+  <div id="particles" aria-hidden="true"></div>
+  <main class="login-card">
+    {% include "login/_header.html" %}
+    <section class="account-page-content" data-slide-panel>
+    <p class="muted">
+      {% if needs_setup %}
+      처음 사용하기 위해 최고 관리자 계정을 생성합니다.
+      {% else %}
+      계정으로 로그인해 예약 작업을 관리하세요.
+      {% endif %}
+    </p>
+    <form id="login-form" class="form-stack">
+      <!-- 최초 실행일 때만 이름과 부서를 입력받습니다. -->
+      {% if needs_setup %}
+      <label>
+        이름
+        <input name="name" autocomplete="name" required maxlength="100">
+      </label>
+      <label>
+        부서 <span class="optional">(선택)</span>
+        <input name="dept" maxlength="100">
+      </label>
+      <label>
+        이메일 <span class="optional">(선택)</span>
+        <input name="email" type="email" maxlength="254" autocomplete="email">
+      </label>
+      {% endif %}
+      <label>
+        아이디
+        <input name="user_id" autocomplete="username" required maxlength="80">
+      </label>
+      <label>
+        비밀번호
+        <input
+          name="password"
+          type="password"
+          autocomplete="{% if needs_setup %}new-password{% else %}current-password{% endif %}"
+          required
+          minlength="6"
+          maxlength="1024"
+          pattern="[A-Za-z0-9]{6,}"
+        >
+      </label>
+      {% if needs_setup %}
+      <small>비밀번호는 영문,숫자를 사용하여 6자리 이상으로 구성하세요.</small>
+      {% endif %}
+      <button class="button button-primary button-wide" type="submit">
+        {% if needs_setup %}
+        관리자 계정 생성
+        {% else %}
+        로그인
+        {% endif %}
+      </button>
+    </form>
+    <p id="login-error" class="form-error" role="alert"></p>
+    {% if not needs_setup %}
+    <nav class="login-links" aria-label="계정 도움말">
+      <a href="/login/forgot-id">Forgot id</a>
+      <a href="/login/forgot-password">Forgot password</a>
+      <a href="/login/signup">New Account</a>
+    </nav>
+    {% endif %}
+    </section>
+  </main>
+  <script src="/static/vendor/particles/particles.min.js" defer></script>
+  <script src="/static/js/login-particles.js" defer></script>
+</body>
+</html>
