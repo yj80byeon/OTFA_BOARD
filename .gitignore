@@ -12,7 +12,8 @@ __pycache__/
 # 러타임에 자동 생성되는 데이터
 DB/
 LOG/
-JOB_FILES/
+test/
+TEST/
 
 # 개인 메모 및 참고 자료
 MEMO.txt
