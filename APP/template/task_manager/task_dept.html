@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}부서 과제 관리 - Python 스케줄러{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/task_manager_page1.css?v=1">{% endblock %}
+{% block scripts %}<script src="/static/js/task_manager_page1.js?v=1" defer></script>{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">TASK MANAGER</p>
+    <h1 class="tm-title-row">
+      부서 과제 관리
+      <span id="tm-row-count" class="title-row-count">-</span>
+    </h1>
+    <p class="muted">TB_TASK_DEPT에 저장된 부서 과제 정보를 표 형식으로 관리합니다.</p>
+  </div>
+</section>
+
+<div class="task-manager" data-table="task_dept" data-title="부서 과제">
+  <section class="tm-panel" aria-label="부서 과제 제어">
+    <!-- 툴바: 왼쪽 필터(다중 키워드 + AND/OR + 검색컬럼), 오른쪽 모드 버튼 -->
+    <div class="tm-toolbar">
+      <div class="tm-toolbar-filters">
+        <div class="tm-filter-box">
+          <input
+            id="tm-filter-input"
+            type="text"
+            placeholder="쉼표(,)로 여러 키워드 검색"
+            autocomplete="off"
+            aria-label="과제 필터 검색"
+          >
+          <button type="button" id="tm-filter-clear" class="tm-filter-clear" hidden aria-label="필터 지우기">&times;</button>
+        </div>
+        <div class="tm-logic" role="radiogroup" aria-label="키워드 결합 방식">
+          <span class="tm-logic-label">결합</span>
+          <label><input type="radio" name="tm-logic" value="or" checked> OR (하나 이상)</label>
+          <label><input type="radio" name="tm-logic" value="and"> AND (모두)</label>
+        </div>
+        <details class="tm-field-picker">
+          <summary>검색 컬럼</summary>
+          <div class="tm-field-options" id="tm-field-options" aria-label="검색할 컬럼 선택"></div>
+        </details>
+      </div>
+      <div class="tm-toolbar-buttons">
+        <button type="button" id="tm-add" class="button button-primary">과제추가</button>
+        <button type="button" id="tm-delete" class="button button-danger">일괄삭제</button>
+        <button type="button" id="tm-save" class="button button-quiet" disabled>저장</button>
+        <button type="button" id="tm-cancel" class="button button-quiet" disabled>취소</button>
+      </div>
+    </div>
+
+    <!-- 모드 표시줄 + 페이지 네비게이션 -->
+    <div class="tm-mode-bar">
+      <p id="tm-mode" class="tm-mode" role="status" aria-live="polite">조회 모드</p>
+      <nav class="tm-pager" aria-label="페이지 네비게이션">
+        <label class="tm-pager-size">
+          행 수
+          <select id="tm-page-size" aria-label="페이지별 보여질 행 수">
+            <option value="20" selected>20</option>
+            <option value="40">40</option>
+            <option value="60">60</option>
+          </select>
+        </label>
+        <button type="button" class="tm-pager-btn" id="tm-page-first">처음</button>
+        <button type="button" class="tm-pager-btn" id="tm-page-prev">앞</button>
+        <span class="tm-pager-numbers" id="tm-page-numbers"></span>
+        <button type="button" class="tm-pager-btn" id="tm-page-next">뒤</button>
+        <button type="button" class="tm-pager-btn" id="tm-page-last">마지막</button>
+      </nav>
+    </div>
+
+    <p id="tm-message" class="tm-message" role="status" aria-live="polite"></p>
+
+    <!-- 과제 목록 표 -->
+    <section class="tm-table-section" aria-label="과제 목록">
+      <div class="tm-table-wrap">
+        <table class="tm-table" id="tm-table">
+          <thead id="tm-table-head"></thead>
+          <tbody id="tm-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+</div>
+
+<!-- 과제 추가/수정 모달 (25개 컬럼 전체 편집) -->
+<dialog id="tm-form-modal" class="tm-modal" aria-labelledby="tm-form-title">
+  <form id="tm-form" class="tm-form">
+    <h2 id="tm-form-title">과제 추가</h2>
+    <div id="tm-form-fields" class="tm-form-fields"></div>
+    <div class="tm-form-actions">
+      <button type="button" id="tm-form-cancel" class="button button-quiet">취소</button>
+      <button type="submit" id="tm-form-submit" class="button button-primary">저장</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

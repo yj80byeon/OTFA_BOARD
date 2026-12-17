@@ -59,6 +59,73 @@ COL_USER_SESS = [
     "last_seen",   # 마지막 요청 시각
 ]
 
+# 개인별 과제를 입력 관리하는 task_inid.db의 테이블과 컬럼입니다. 
+DB_TASK = "task_manage"
+TB_TASK_DEPT = "task_dept"
+TB_TASK_INDI = "task_indi"
+TB_EFF_LEVEL = "eff_level"
+COL_TASK_DEPT = [
+    "line",          # 소속 라인
+    "sdwt",          # 소속 분임조
+    "year",          # 계획연도 2026
+    "cre_date",      # 생성일자 2026-05-15
+    "task_no",       # 과제 번호
+    "owner",         # 과제주인
+    "co-worker",     # 공동 작업자
+    "subject",       # 과제 제목
+    "description",   # 과제 설명
+    "error_define",  # 오류 정의
+    "howto",         # 오류 해결 방법
+    "eff_level1",    # 효과파악 대분류
+    "eff_level2",    # 효과파악 중분류
+    "eff_level3",    # 효과파악 소분류
+    "priority",      # 과제 우선순위: 상/중/하
+    "status",        # 과제 상태: 시작전/진행중/완료/보류/취소
+    "use_tool",      # 사용 도구
+    "step_subject",  # 단계별 제목
+    "step_progress", # 단계별 진행 상황 %
+    "process",       # 과제 총 진행상황 %
+    "created_at",    # 과제 생성 시각
+    "updated_at",    # 과제 수정 시각
+    "start_date",    # 과제 시작일
+    "end_date",      # 과제 종료일  
+    "remarks",       # 비고
+]
+COL_TASK_INDI = [
+    "line",          # 소속 라인
+    "sdwt",          # 소속 분임조
+    "year",          # 계획연도 2026
+    "cre_date",      # 생성일자 2026-05-15
+    "task_no",       # 과제 번호
+    "owner",         # 과제주인
+    "co-worker",     # 공동 작업자
+    "subject",       # 과제 제목
+    "description",   # 과제 설명
+    "error_define",  # 오류 정의
+    "howto",         # 오류 해결 방법
+    "eff_level1",    # 효과파악 대분류
+    "eff_level2",    # 효과파악 중분류
+    "eff_level3",    # 효과파악 소분류
+    "priority",      # 과제 우선순위: 상/중/하
+    "status",        # 과제 상태: 시작전/진행중/완료/보류/취소
+    "use_tool",      # 사용 도구
+    "step_subject",  # 단계별 제목
+    "step_progress", # 단계별 진행 상황 %
+    "process",       # 과제 총 진행상황 %
+    "created_at",    # 과제 생성 시각
+    "updated_at",    # 과제 수정 시각
+    "start_date",    # 과제 시작일
+    "end_date",      # 과제 종료일  
+    "remarks",       # 비고
+]
+COL_EFF_LEVEL = [
+    "eff_level1",    # 효과파악 대분류
+    "eff_level2",    # 효과파악 중분류
+    "eff_level3",    # 효과파악 소분류      
+]
+
+
+
 # DBM은 이 설정을 읽어 데이터베이스와 테이블을 자동으로 만듭니다.
 DB1 = {
     "DB_NAME": DB_SCH,
@@ -78,7 +145,13 @@ DB2 = {
     "COLS": {TB_USER_LIST: COL_USER_LIST, TB_USER_SESS: COL_USER_SESS},
     "UNIQUE": {TB_USER_LIST: ["id"], TB_USER_SESS: ["session_id"]},
 }
-INIT_DBS = [DB1, DB2]
+DB3 = {
+    "DB_NAME": DB_TASK,
+    "TB_NAME": [TB_TASK_DEPT, TB_TASK_INDI, TB_EFF_LEVEL],
+    "COLS": {TB_TASK_DEPT: COL_TASK_DEPT, TB_TASK_INDI: COL_TASK_INDI, TB_EFF_LEVEL: COL_EFF_LEVEL},
+    "UNIQUE": {TB_TASK_DEPT: ["task_no"], TB_TASK_INDI: ["task_no"], TB_EFF_LEVEL: ["row_id"]}
+}
+INIT_DBS = [DB1, DB2, DB3]
 
 # DB 이름으로 설정을 바로 찾을 수 있게 사전을 만듭니다.
 DATABASES = {}

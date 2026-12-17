@@ -1,0 +1,503 @@
+/* 부서/개인 과제 관리 화면 스타일입니다.
+   참고폴더(eqp_master_setup)의 툴바·필터·페이저·표·모달 레이아웃을
+   프로젝트(common.css) 변수와 맞춰 재현했습니다. */
+
+/* ---------- 제목 옆 행 수 배지 ---------- */
+.tm-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.title-row-count {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eef3f8;
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ---------- 메인 패널 ---------- */
+.tm-panel {
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+/* ---------- 툴바 ---------- */
+.tm-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.tm-toolbar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+}
+
+.tm-toolbar-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 필터 입력창 + 지우기(×) 버튼 */
+.tm-filter-box {
+  position: relative;
+}
+
+.tm-filter-box input {
+  width: 320px;
+  max-width: 100%;
+  padding: 9px 32px 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.tm-filter-box input:focus-visible {
+  outline: 2px solid #9fc9ff;
+  outline-offset: 0;
+}
+
+.tm-filter-clear {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tm-filter-clear:hover {
+  background: #eef3f8;
+  color: var(--ink);
+}
+
+/* AND/OR 결합 방식 선택 */
+.tm-logic {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tm-logic-label {
+  color: var(--muted);
+}
+
+.tm-logic label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tm-logic input[type="radio"] {
+  margin: 0;
+  cursor: pointer;
+}
+
+/* 검색 컬럼 선택(접이식) */
+.tm-field-picker {
+  position: relative;
+  font-size: 12px;
+}
+
+.tm-field-picker > summary {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.tm-field-picker > summary::-webkit-details-marker {
+  display: none;
+}
+
+.tm-field-picker > summary::after {
+  content: " ▾";
+  color: var(--muted);
+}
+
+.tm-field-options {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 40;
+  display: grid;
+  gap: 2px;
+  min-width: 180px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 10px 24px rgb(15 23 42 / 14%);
+}
+
+.tm-field-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tm-field-options label:hover {
+  background: #eef3f8;
+}
+
+.tm-field-options input[type="checkbox"] {
+  margin: 0;
+  cursor: pointer;
+}
+
+/* ---------- 모드 표시줄 + 페이지 네비게이션 ---------- */
+.tm-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.tm-mode {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #eef3f8;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.tm-mode.mode-error {
+  background: #fff0ed;
+  color: #b43e2d;
+}
+
+.tm-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.tm-pager-size {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tm-pager-size select {
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tm-pager-btn {
+  min-width: 30px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tm-pager-btn:hover:not(:disabled) {
+  background: #eef3f8;
+}
+
+.tm-pager-btn:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.tm-pager-btn.active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.tm-pager-numbers {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tm-pager-ellipsis {
+  padding: 0 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ---------- 메시지 ---------- */
+.tm-message {
+  margin: 0 0 12px;
+  color: #b43e2d;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.tm-message:empty {
+  display: none;
+}
+
+/* ---------- 과제 표 ---------- */
+.tm-table-section {
+  overflow: hidden;
+  border: 1px solid #e6ebf2;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.tm-table-wrap {
+  overflow-x: auto;
+}
+
+.tm-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.88rem;
+}
+
+.tm-table th {
+  position: sticky;
+  top: 0;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e6ebf2;
+  background: #f7f9fc;
+  color: #536078;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.tm-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #eef1f6;
+  color: var(--ink);
+  white-space: nowrap;
+  text-align: center;
+  line-height: 18px;
+}
+
+.tm-table tbody tr:nth-child(even) {
+  background: #fafcff;
+}
+
+.tm-table tbody tr:hover {
+  background: #eef3f8;
+}
+
+.tm-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.tm-table td input[type="checkbox"] {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 0 auto;
+  cursor: pointer;
+}
+
+.tm-table thead label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tm-empty {
+  padding: 28px 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.tm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* ---------- 추가/수정 모달 ---------- */
+.tm-modal {
+  width: min(880px, calc(100vw - 48px));
+  max-height: calc(100vh - 64px);
+  padding: 22px 26px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+}
+
+.tm-modal::backdrop {
+  background: rgb(15 23 42 / 40%);
+}
+
+.tm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tm-form > h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.tm-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.tm-form-group {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.tm-form-group > legend {
+  padding: 0 6px;
+  color: var(--primary-dark);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tm-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 14px;
+}
+
+.tm-form-field {
+  display: grid;
+  gap: 6px;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.tm-form-field-wide {
+  grid-column: 1 / -1;
+}
+
+.tm-form-field input,
+.tm-form-field select,
+.tm-form-field textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.tm-form-field textarea {
+  resize: vertical;
+  min-height: 64px;
+}
+
+.tm-form-field input:focus,
+.tm-form-field select:focus,
+.tm-form-field textarea:focus {
+  outline: 3px solid #3659d926;
+  border-color: var(--primary);
+}
+
+.tm-required {
+  color: var(--danger);
+  font-style: normal;
+}
+
+.tm-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+/* 좁은 화면에서는 툴바를 세로로 정리합니다. */
+@media (max-width: 720px) {
+  .tm-toolbar {
+    align-items: stretch;
+  }
+
+  .tm-toolbar-filters,
+  .tm-toolbar-buttons {
+    width: 100%;
+    margin-right: 0;
+  }
+
+  .tm-filter-box input {
+    width: 100%;
+  }
+
+  .tm-mode-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

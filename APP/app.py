@@ -24,6 +24,7 @@ from APP.router.log_view.router import router as log_view_router
 from APP.router.dashboard.router import router as dashboard_router
 from APP.router.file_ui.router import router as file_ui_router
 from APP.router.login.router import router as login_router
+from APP.router.task_manager.router import router as task_manager_router
 
 
 def create_app() -> FastAPI:
@@ -93,6 +94,7 @@ def create_app() -> FastAPI:
     app.include_router(log_view_router)
     app.include_router(dashboard_router)
     app.include_router(file_ui_router)
+    app.include_router(task_manager_router)
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):

@@ -20,6 +20,7 @@
     { label: 'page3', pages: ['page3.html', 'page3', '/user/user_list', '/user/page3', '/app2/page3'] },
     { label: 'page4', pages: ['page4.html', 'page4', '/log/log_view', '/log/page4', '/app3/page4', '/app2/page4'] },
     { label: '파일관리', pages: ['파일관리'] },
+    { label: '과제 관리', pages: ['task_dept.html', 'task_indi.html', '/task_manager/dept', '/task_manager/indi'] },
   ];
   let accessChart;
   let departmentChart;
