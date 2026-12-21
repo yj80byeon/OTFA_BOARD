@@ -609,6 +609,95 @@
       setMessage(`과제 목록을 불러오지 못했습니다: ${error.message}`, true);
     }
     render();
+    refreshThumbs();
+  }
+
+  // ---------- 제목줄 요약 썸네일 (개인 화면) ----------
+  // 내 업무/협업 칸은 범위 선택 버튼입니다: 클릭하면 세 상태 칸(진행중/
+  // 시작전·미설정/보류·취소)이 0으로 리셋된 뒤 1씩 카운트업해 선택한
+  // 범위의 값으로 세팅됩니다. 색으로 현재 범위를 구분합니다(내 업무=그린,
+  // 협업=바이올렛: 활성 버튼 배경+상태 칸 숫자 색).
+  // summary API가 두 범위를 한 번에 주므로 클릭 시에는 재조회하지 않습니다.
+  // 협업 개수는 목록 API가 일반 사용자에게 본인 과제만 주는 것과 달리
+  // 서버가 전체 과제에서 계산하므로 별도 조회가 필요합니다.
+  // 스트립 요소는 개인 화면(task_indi.html)에만 있으므로 없으면 건너뜁니다.
+  const THUMB_STATUS_KEYS = ["doing", "ready_notset", "hold_drop"];
+  let thumbScope = "mine"; // 현재 범위: mine | collab
+  let thumbData = null; // 최근 summary 응답 {mine: {...}, collab: {...}}
+  const thumbTimers = new Map(); // 칸 키 -> 카운트업 인터벌
+
+  function setThumbCell(key, value) {
+    const cell = document.getElementById(`tm-thumb-${key}`);
+    if (cell) cell.textContent = String(value);
+  }
+
+  function stopThumbCount(key) {
+    const timer = thumbTimers.get(key);
+    if (timer) clearInterval(timer);
+    thumbTimers.set(key, null);
+  }
+
+  // 카운트업: 0으로 리셋 후 틱마다 1씩 더해 목표값에 도달할 때까지 셉니다.
+  // 틱 간격은 목표값에 반비례해 조절해 큰 숫자도 약 1.2초 안에 오도록 합니다.
+  function countUpThumbCell(key, target) {
+    stopThumbCount(key);
+    const cell = document.getElementById(`tm-thumb-${key}`);
+    if (!cell) return;
+    cell.textContent = "0";
+    if (target <= 0) return;
+    const tickMs = Math.min(40, Math.max(8, Math.ceil(1200 / target)));
+    let current = 0;
+    const timer = setInterval(() => {
+      current += 1;
+      if (current >= target) {
+        current = target;
+        clearInterval(timer);
+        thumbTimers.set(key, null);
+      }
+      cell.textContent = String(current);
+    }, tickMs);
+    thumbTimers.set(key, timer);
+  }
+
+  // 범위 전환: 활성 버튼/스트립 색 클래스를 바꾸고 상태 칸 값을 맞춥니다.
+  // animate=true면 상태 칸을 0부터 카운트업합니다(범위 버튼 클릭 시).
+  function applyThumbScope(scope, animate) {
+    thumbScope = scope;
+    const strip = document.getElementById("tm-head-thumbs");
+    if (strip) {
+      strip.classList.toggle("tm-scope-mine", scope === "mine");
+      strip.classList.toggle("tm-scope-collab", scope === "collab");
+    }
+    for (const button of document.querySelectorAll(".tm-thumb-scope")) {
+      const active = button.dataset.scope === scope;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    }
+    // 내 업무/협업 합계 칸: 항상 각 범위의 전체 개수를 표시합니다.
+    setThumbCell("mine", thumbData ? thumbData.mine.total : 0);
+    setThumbCell("collab", thumbData ? thumbData.collab.total : 0);
+    // 상태 칸: 선택한 범위의 값으로 리셋/카운트업 또는 바로 세팅합니다.
+    for (const key of THUMB_STATUS_KEYS) {
+      const group = (thumbData && thumbData[scope]) || {};
+      const target = Number(group[key]) || 0;
+      if (animate) {
+        countUpThumbCell(key, target);
+      } else {
+        stopThumbCount(key);
+        setThumbCell(key, target);
+      }
+    }
+  }
+
+  async function refreshThumbs() {
+    const strip = document.getElementById("tm-head-thumbs");
+    if (!strip) return;
+    try {
+      thumbData = await window.requestJson(`${API_BASE}/summary`);
+      applyThumbScope(thumbScope, false);
+    } catch (error) {
+      // 실패하면 이전 표시를 유지합니다(목록 표시에는 영향 없음).
+    }
   }
 
   // ---------- 모달 폼 ----------
@@ -1190,6 +1279,7 @@
       if (!row && FORM_FIELDS[key].default) checked = FORM_FIELDS[key].default;
       for (const radio of group.querySelectorAll('input[type="radio"]')) {
         radio.checked = radio.value === checked;
+        // 초기에는 미설정으로 시작하도록 한다
       }
     }
 
@@ -1621,6 +1711,14 @@
   pagePrevButton.addEventListener("click", () => goToPage(currentPage - 1));
   pageNextButton.addEventListener("click", () => goToPage(currentPage + 1));
   pageLastButton.addEventListener("click", () => goToPage(getTotalPages()));
+
+  // 요약 썸네일 범위 버튼(내 업무/협업): 클릭 시 상태 집계를 해당 범위로
+  // 전환하며 상태 칸을 0부터 카운트업합니다. (개인 화면에만 존재)
+  for (const button of document.querySelectorAll(".tm-thumb-scope")) {
+    button.addEventListener("click", () => {
+      applyThumbScope(button.dataset.scope, true);
+    });
+  }
 
   // ---------- 초기화 ----------
   function init() {

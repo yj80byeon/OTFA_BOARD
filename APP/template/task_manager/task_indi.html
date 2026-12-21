@@ -5,11 +5,51 @@
 {% block scripts %}<script src="/static/js/task_manager.js" defer></script>
 <script src="/static/js/task_gantt.js" defer></script>{% endblock %}
 {% block content %}
-<section class="page-heading">
+<section class="page-heading tm-heading">
   <div>
     <p class="eyebrow">TASK MANAGER</p>
     <h1 class="tm-title-row">개인 과제 관리</h1>
     <p class="muted">자신의 과제를 등록하고 목표와 실적, 스케쥴을 관리합니다.</p>
+  </div>
+  <!-- 제목줄 오른쪽 끝 요약 썸네일: 폼형식.png의 한 줄 이어진 칸 형태.
+       칸은 내 업무/협업/진행중/시작전·미설정/보류·취소(라벨 위, 개수 아래).
+       내 업무/협업은 범위 선택 버튼: 클릭하면 세 상태 칸이 0으로 리셋됐다
+       1씩 카운트업해 해당 범위의 값으로 세팅됩니다. 색은 현재 범위를 나타냅니다
+       (내 업무=그린, 협업=바이올렛). 개수는 task_manager.js가
+       /api/task_indi/summary 로 채웁니다. -->
+  <div class="tm-head-thumbs tm-scope-mine" id="tm-head-thumbs" role="group" aria-label="과제 요약 썸네일">
+    <button
+      type="button"
+      class="tm-thumb-cell tm-thumb-scope is-active"
+      data-scope="mine"
+      aria-pressed="true"
+      title="클릭: 내 업무 기준 상태 집계 보기"
+    >
+      <span class="tm-thumb-label">내 업무</span>
+      <span class="tm-thumb-value" id="tm-thumb-mine">-</span>
+    </button>
+    <button
+      type="button"
+      class="tm-thumb-cell tm-thumb-scope"
+      data-scope="collab"
+      aria-pressed="false"
+      title="클릭: 협업 기준 상태 집계 보기"
+    >
+      <span class="tm-thumb-label">협업</span>
+      <span class="tm-thumb-value" id="tm-thumb-collab">-</span>
+    </button>
+    <div class="tm-thumb-cell tm-thumb-status" title="선택한 범위 과제 중 상태가 진행중인 개수">
+      <span class="tm-thumb-label">진행중</span>
+      <span class="tm-thumb-value" id="tm-thumb-doing">-</span>
+    </div>
+    <div class="tm-thumb-cell tm-thumb-status" title="선택한 범위 과제 중 상태가 시작전/미설정인 개수">
+      <span class="tm-thumb-label">시작전/미설정</span>
+      <span class="tm-thumb-value" id="tm-thumb-ready_notset">-</span>
+    </div>
+    <div class="tm-thumb-cell tm-thumb-status" title="선택한 범위 과제 중 상태가 보류/취소인 개수">
+      <span class="tm-thumb-label">보류/취소</span>
+      <span class="tm-thumb-value" id="tm-thumb-hold_drop">-</span>
+    </div>
   </div>
 </section>
 

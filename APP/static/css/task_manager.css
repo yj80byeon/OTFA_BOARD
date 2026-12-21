@@ -9,6 +9,112 @@
   gap: 12px;
 }
 
+/* ---------- 제목줄 오른쪽 끝 요약 썸네일 ----------
+   폼형식.png 스타일: 한 줄로 이어진 칸(셀) 형태 스트립.
+   칸은 내 업무/협업/진행중/미설정(라벨 위, 개수 아래)이고
+   개수는 task_manager.js가 summary API로 채웁니다. (개인 화면 전용) */
+.tm-heading {
+  flex-wrap: wrap;
+}
+
+.tm-head-thumbs {
+  display: flex;
+  align-items: stretch;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+/* 범위 색: 내 업무=그린(#16a34a), 협업=바이올렛(#7c3aed).
+   muted 색조는对白 배경에서 구분이 약해 채도/대비 높은 색으로 선정했고,
+   활성 범위 버튼의 배경 틴트와 상태 칸 숫자 색으로 현재 범위를 구분합니다. */
+.tm-head-thumbs {
+  --tm-mine: #16a34a;
+  --tm-mine-tint: rgba(22, 163, 74, 0.16);
+  --tm-collab: #7c3aed;
+  --tm-collab-tint: rgba(124, 58, 237, 0.14);
+}
+
+.tm-thumb-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 84px;
+  padding: 8px 14px;
+}
+
+.tm-thumb-cell + .tm-thumb-cell {
+  border-left: 1px solid var(--line);
+}
+
+/* 범위 선택 버튼(내 업무/협업): 클릭 가능, 활성 범위는 색 배경+범위 색 글자 */
+.tm-thumb-scope {
+  appearance: none;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: background-color 0.25s ease;
+}
+
+.tm-thumb-scope:hover:not(.is-active) {
+  background: rgba(29, 41, 57, 0.05);
+}
+
+.tm-thumb-scope:focus-visible {
+  outline: 2px solid var(--muted);
+  outline-offset: -2px;
+}
+
+.tm-thumb-scope.is-active[data-scope="mine"] {
+  background: var(--tm-mine-tint);
+}
+
+.tm-thumb-scope.is-active[data-scope="mine"] .tm-thumb-label,
+.tm-thumb-scope.is-active[data-scope="mine"] .tm-thumb-value {
+  color: var(--tm-mine);
+}
+
+.tm-thumb-scope.is-active[data-scope="collab"] {
+  background: var(--tm-collab-tint);
+}
+
+.tm-thumb-scope.is-active[data-scope="collab"] .tm-thumb-label,
+.tm-thumb-scope.is-active[data-scope="collab"] .tm-thumb-value {
+  color: var(--tm-collab);
+}
+
+.tm-thumb-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tm-thumb-value {
+  color: var(--muted-light);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* 상태 칸 숫자 색: 지금 숫자가 어떤 범위의 집계인지 나타냅니다 */
+.tm-thumb-status .tm-thumb-value {
+  transition: color 0.25s ease;
+}
+
+.tm-head-thumbs.tm-scope-mine .tm-thumb-status .tm-thumb-value {
+  color: var(--tm-mine);
+}
+
+.tm-head-thumbs.tm-scope-collab .tm-thumb-status .tm-thumb-value {
+  color: var(--tm-collab);
+}
+
 /* ---------- 과제제목 뒤 서브아이템 갯수 뱃지 ----------
    표의 과제제목 셀 뒤에 조그만 원형 뱃지로 표시합니다.
    (task_manager.js의 subject 셀 렌더링에서 생성) */

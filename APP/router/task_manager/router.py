@@ -222,6 +222,58 @@ async def list_tasks(table: str, request: Request):
     return {"items": items, "total": len(items)}
 
 
+@router.get("/api/task_indi/summary")
+async def task_indi_summary(request: Request):
+    """개인 과제 관리 제목줄 오른쪽 요약 썸네일 개수를 반환합니다.
+
+    내 업무(mine)/협업(collab) 두 범위를 각각 한 번에 내려줍니다(썸네일
+    범위 버튼 클릭 시 재조회 없이 쓰도록). 각 범위 안의 키:
+    - total: 그 범위 과제 전체 개수
+      (mine=과제주인=나, collab=공동 작업자에 나 포함)
+    - doing: 그 범위 중 상태가 진행중(doing)인 개수
+    - ready_notset: 시작전(ready)/미설정(notset)인 개수
+    - hold_drop: 보류(hold)/취소(drop)인 개수
+
+    협업 개수는 목록 API가 일반 사용자에게 본인 과제만 내려주는 것과
+    달리, 전체 과제에서 공동 작업자 필드를 검사해 서버가 셉니다.
+    """
+    user = _current_user(request)
+    db = request.app.state.db
+    uid = user["id"]
+
+    # 상태 코드를 썸네일 칸으로 묶습니다. (완료(comp)는 칸이 없어 집계하지 않음)
+    STATUS_BUCKETS = {
+        "doing": "doing",
+        "ready": "ready_notset",
+        "notset": "ready_notset",
+        "hold": "hold_drop",
+        "drop": "hold_drop",
+    }
+
+    def empty_group() -> dict[str, int]:
+        return {"total": 0, "doing": 0, "ready_notset": 0, "hold_drop": 0}
+
+    rows = db.get_row_data(DB_TASK, TB_TASK_INDI, {"all": "all"})
+    summary = {"mine": empty_group(), "collab": empty_group()}
+    for record in rows.to_dict(orient="records"):
+        status = str(record.get("status", "") or "")
+        bucket = STATUS_BUCKETS.get(status, "")
+        coworkers = {
+            part.strip()
+            for part in str(record.get("co-worker", "") or "").split(",")
+            if part.strip()
+        }
+        if str(record.get("owner", "") or "") == uid:
+            summary["mine"]["total"] += 1
+            if bucket:
+                summary["mine"][bucket] += 1
+        if uid in coworkers:
+            summary["collab"]["total"] += 1
+            if bucket:
+                summary["collab"][bucket] += 1
+    return summary
+
+
 @router.get("/api/eff_levels")
 async def eff_level_options(request: Request):
     """효과파악 대/중/소분류 후보를 반환해 입력창 자동완성에 사용합니다."""
