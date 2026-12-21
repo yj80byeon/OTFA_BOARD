@@ -116,6 +116,9 @@ class SessionManager:
         safe_user["name"] = str(user["name"])
         safe_user["dept"] = str(user["dept"])
         safe_user["level"] = str(user["level"])
+        # 과제 모달의 라인/분임조 기본 선택에 쓰는 소속 정보입니다.
+        safe_user["line"] = str(user["line"])
+        safe_user["sdwt"] = str(user["sdwt"])
         return safe_user
 
 

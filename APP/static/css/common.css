@@ -1,5 +1,9 @@
 /* 색상과 글꼴을 한곳에서 정해 모든 화면이 같은 분위기를 사용합니다. */
 :root {
+
+  --table-header-bg:#1d3b6a;
+  --table-header-font: #ffffff;
+
   color-scheme: light;
   --ink: #1d2939;
   --muted: #667085;
@@ -351,7 +355,7 @@ select {
 
 /* 페이지의 본문 너비를 제한하고 가운데에 배치합니다. */
 .container {
-  width: min(1500px, 100%);
+  width: min(95%, 100%);
   margin: 20px auto 64px;
   padding: 0 clamp(20px, 4vw, 56px);
 }
@@ -392,7 +396,7 @@ small,
 }
 
 .muted {
-  margin-bottom: 20px;
+  margin-bottom: 0px;
 }
 
 .eyebrow {
@@ -415,13 +419,19 @@ small,
   margin-bottom: 20px;
 }
 
+/* hidden 속성은 컴포넌트 CSS(.button 등)가 display를 지정해도 항상 숨겨야 한다.
+   (작성자 스타일이 UA 스타일시트의 [hidden] 규칙을 이기므로 명시적 오버라이드가 필요함) */
+[hidden] {
+  display: none !important;
+}
+
 /* 기본 버튼과 색상별 버튼 모양입니다. */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  padding: 9px 15px;
+  min-height: 33px;
+  padding: 4px 15px;
   border: 1px solid transparent;
   border-radius: 7px;
   font-weight: 650;
@@ -464,7 +474,7 @@ small,
 }
 
 .button-small {
-  min-height: 32px;
+  min-height: 25px;
   padding: 6px 10px;
   font-size: 12px;
 }
@@ -487,7 +497,7 @@ table {
 th {
   padding: 11px 12px;
   color: #fff;
-  background: #547c9e;
+  background: var(--table-header-bg);
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;

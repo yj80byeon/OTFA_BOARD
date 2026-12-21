@@ -6,7 +6,9 @@
   라우터에서 안전한 매개변수 SQL로 직접 처리합니다.
 """
 
+import re
 import sqlite3
+import uuid
 from contextlib import closing
 from datetime import datetime
 from typing import Any
@@ -15,17 +17,27 @@ from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from APP.process.db_config import (
+    DB_DEPT,
     DB_TASK,
+    DB_USER,
+    TB_DEPT_LIST,
     TB_TASK_DEPT,
     TB_TASK_INDI,
+    TB_TASK_SUB,
     TB_EFF_LEVEL,
+    TB_PARAMS,
+    TB_USER_LIST,
     COL_TASK_DEPT,
     COL_TASK_INDI,
 )
 from APP.process.session_manager import require_csrf
-from APP.router.task_manager.param import prefix
+from APP.router.task_manager.param import (
+    PRIORITY,
+    STATUS,
+    USE_TOOL,
+    prefix,
+)
 
-# 이 파일에 있는 URL은 모두 /task_manager로 시작합니다.
 router = APIRouter(prefix=prefix, tags=["task-manager"])
 
 # 화면에서 쓰는 테이블 이름과 실제 DB 테이블/컬럼 목록 매핑입니다.
@@ -118,7 +130,7 @@ def _clean_values(
 ) -> dict[str, str]:
     """요청 본사에서 허용된 컬럼만 골라 문자열로 정리합니다.
 
-    허용되지 않은 키는 무시하고, 값은None이면 빈 문자열로 바꿉니다.
+    허용되지 않은 키는 무시하고, 값은 None이면 빈 문자열로 바꿉니다.
     SQL에 컬럼 이름이 그대로 들어가므로 키는 반드시 등록 컬럼만 허용합니다.
     """
     if not isinstance(payload, dict):
@@ -218,14 +230,212 @@ async def eff_level_options(request: Request):
     rows = db.get_row_data(DB_TASK, TB_EFF_LEVEL, {"all": "all"})
     options: list[dict[str, str]] = []
     for record in rows.to_dict(orient="records"):
+        # 값의 앞뒤 공백을 제거해 반환합니다: 시드 정의에 공백이 섞인 값이
+        # 있어 과제 저장값(서버에서 strip됨)과 정확히 일치하지 않아
+        # 수정 모달에서 체크가 보이지 않는 문제를 방지합니다.
         options.append(
             {
-                "eff_level1": str(record.get("eff_level1", "")),
-                "eff_level2": str(record.get("eff_level2", "")),
-                "eff_level3": str(record.get("eff_level3", "")),
+                "eff_level1": str(record.get("eff_level1", "") or "").strip(),
+                "eff_level2": str(record.get("eff_level2", "") or "").strip(),
+                "eff_level3": str(record.get("eff_level3", "") or "").strip(),
             }
         )
     return {"options": options}
+
+
+# ---------- 과제 모달 옵션 API ----------
+
+def _option_list(mapping: dict[str, str]) -> list[dict[str, str]]:
+    """param.py의 코드->한글 사전을 {value, label} 옵션 목록으로 바꿉니다.
+
+    빈 키("")는 "- 선택-" 자리표시자이므로 옵션에서 제외합니다.
+    """
+    return [
+        {"value": key, "label": label}
+        for key, label in mapping.items()
+        if key
+    ]
+
+
+@router.get("/api/{table}/modal_options")
+async def modal_options(table: str, request: Request):
+    """과제 모달이 필요로 하는 옵션 데이터 묶음을 한 번에 반환합니다.
+
+    - lines/sdwts/sdwt_by_line: 로그인 사용자 부서 기준 dept.db의 유니크 값
+    - defaults: 사용자 소속 라인/분임조 기본 선택값
+    - coworkers: 현재 사용자와 동일 분임조에 속한 사용자(본인 제외)
+    - names: id->이름 목록(과제담당자/공동작업자를 이름으로 표시하기 위함)
+    - options: 우선순위/과제상태/사용도구 코드 옵션
+    """
+    user = _current_user(request)
+    _resolve_table(table)
+    db = request.app.state.db
+
+    dept_rows = db.get_row_data(DB_DEPT, TB_DEPT_LIST, {"dept": user["dept"]})
+    lines: list[str] = []
+    sdwts: list[str] = []
+    sdwt_by_line: dict[str, list[str]] = {}
+    for record in dept_rows.to_dict(orient="records"):
+        line = str(record.get("line", ""))
+        sdwt = str(record.get("sdwt", ""))
+        if line and line not in lines:
+            lines.append(line)
+        if sdwt and sdwt not in sdwts:
+            sdwts.append(sdwt)
+        if line and sdwt:
+            bucket = sdwt_by_line.setdefault(line, [])
+            if sdwt not in bucket:
+                bucket.append(sdwt)
+
+    user_rows = db.get_row_data(DB_USER, TB_USER_LIST, {"all": "all"})
+    names: dict[str, str] = {}
+    coworkers: list[dict[str, str]] = []
+    for record in user_rows.to_dict(orient="records"):
+        uid = str(record.get("id", ""))
+        if not uid:
+            continue
+        names[uid] = str(record.get("name", ""))
+        same_team = (
+            user["sdwt"]
+            and uid != user["id"]
+            and str(record.get("dept", "")) == user["dept"]
+            and str(record.get("line", "")) == user["line"]
+            and str(record.get("sdwt", "")) == user["sdwt"]
+        )
+        if same_team:
+            coworkers.append({"id": uid, "name": str(record.get("name", ""))})
+
+    return {
+        "lines": lines,
+        "sdwts": sdwts,
+        "sdwt_by_line": sdwt_by_line,
+        "defaults": {"line": user["line"], "sdwt": user["sdwt"]},
+        "coworkers": coworkers,
+        "names": names,
+        "options": {
+            "priority": _option_list(PRIORITY),
+            "status": _option_list(STATUS),
+            "use_tool": _option_list(USE_TOOL),
+        },
+    }
+
+
+# ---------- 파라미터(parameters) 저장 API ----------
+
+# 파라미터 이름별 저장 값 검증 규칙(정규식, 실패 시 사용자에게 보여줄 메시지)
+PARAM_VALIDATORS = {
+    "target_year": (
+        re.compile(r"^\d{4}$"),
+        "목표년도는 YYYY 형식(숫자 4자리)만 저장할 수 있습니다.",
+    ),
+}
+
+
+def _get_param_value(db: Any, name: str) -> str:
+    """parameters 테이블에서 이름에 맞는 값을 반환합니다. 없으면 빈 문자열."""
+    with closing(db.get_db(DB_TASK)) as connection:
+        row = connection.execute(
+            f'SELECT "value" FROM "{TB_PARAMS}" WHERE "name" = ?', (name,)
+        ).fetchone()
+    return str(row["value"]) if row is not None else ""
+
+
+def _save_param_value(db: Any, name: str, value: str) -> None:
+    """parameters 테이블에 name/value를 저장합니다. 같은 이름이 있으면 값을 갱신합니다."""
+    with closing(db.get_db(DB_TASK)) as connection:
+        cursor = connection.execute(
+            f'UPDATE "{TB_PARAMS}" SET "value" = ? WHERE "name" = ?',
+            (value, name),
+        )
+        if cursor.rowcount == 0:
+            connection.execute(
+                f'INSERT INTO "{TB_PARAMS}" ("name", "value") VALUES (?, ?)',
+                (name, value),
+            )
+        connection.commit()
+
+
+def ensure_default_params(db: Any) -> None:
+    """DB 테이블 초기화 후 화면 파라미터의 기본값을 채웁니다.
+
+    - target_year: 저장된 행이 없거나 값이 비어 있으면 이번 해(YYYY)를 넣습니다.
+    - 이미 저장된 값은 사용자 입력을 보존하기 위해 덮어쓰지 않습니다.
+    """
+    current_year = str(datetime.now().year)
+    with closing(db.get_db(DB_TASK)) as connection:
+        row = connection.execute(
+            f'SELECT "value" FROM "{TB_PARAMS}" WHERE "name" = ?',
+            ("target_year",),
+        ).fetchone()
+        if row is None:
+            connection.execute(
+                f'INSERT INTO "{TB_PARAMS}" ("name", "value") VALUES (?, ?)',
+                ("target_year", current_year),
+            )
+        elif not str(row["value"] or "").strip():
+            connection.execute(
+                f'UPDATE "{TB_PARAMS}" SET "value" = ? WHERE "name" = ?',
+                (current_year, "target_year"),
+            )
+        connection.commit()
+
+
+@router.get("/api/params/{name}")
+async def get_param(name: str, request: Request):
+    """파라미터 값을 조회합니다. 저장된 행이 없으면 빈 문자열을 반환합니다."""
+    _current_user(request)
+    db = request.app.state.db
+    return {"name": name, "value": _get_param_value(db, name)}
+
+
+@router.put("/api/params/{name}")
+async def put_param(name: str, request: Request, payload: dict = Body(...)):
+    """파라미터 값을 저장합니다. 검증 규칙이 등록된 이름은 형식을 확인합니다."""
+    _current_user(request)
+    require_csrf(request)
+    value = str(payload.get("value", "")).strip() if isinstance(payload, dict) else ""
+    rule = PARAM_VALIDATORS.get(name)
+    if rule is not None:
+        pattern, message = rule
+        if not pattern.match(value):
+            raise HTTPException(status_code=400, detail=message)
+    db = request.app.state.db
+    _save_param_value(db, name, value)
+    return {"ok": True, "name": name, "value": value}
+
+
+@router.get("/api/{table}/next_task_no")
+async def next_task_no(table: str, request: Request, year: str = ""):
+    """과제번호를 계획년도+생성일자+과제담당자id+일련번호3자리로 계산합니다.
+
+    같은 접두사(일련번호 제외)의 과제번호가 이미 있으면 가장 큰 일련번호+1을
+    사용해 연속된 번호가 되도록 합니다.
+    """
+    user = _current_user(request)
+    tb_name, _ = _resolve_table(table)
+    db = request.app.state.db
+
+    today = datetime.now()
+    cre_date = today.strftime("%Y%m%d")
+    plan_year = year.strip() or str(today.year)
+    task_prefix = f"{plan_year}{cre_date}{user['id']}"
+
+    with closing(db.get_db(DB_TASK)) as connection:
+        rows = connection.execute(
+            f'SELECT task_no FROM "{tb_name}" WHERE task_no LIKE ?',
+            (task_prefix + "%",),
+        ).fetchall()
+
+    max_serial = 0
+    for row in rows:
+        tail = str(row[0] or "")[len(task_prefix):]
+        if len(tail) == 3 and tail.isdigit():
+            max_serial = max(max_serial, int(tail))
+
+    return {
+        "prefix": task_prefix,
+        "task_no": f"{task_prefix}{max_serial + 1:03d}",
+    }
 
 
 # ---------- 추가 / 수정 / 삭제 API ----------
@@ -242,7 +452,6 @@ async def add_task(table: str, request: Request, payload: dict = Body(...)):
     now = _now()
     values["created_at"] = now
     values["updated_at"] = now
-    # 생성일자와 계획연도를 비워 두면 오늘 값으로 채웁니다.
     if not values.get("cre_date"):
         values["cre_date"] = now[:10]
     if not values.get("year"):
@@ -285,6 +494,199 @@ async def update_task(
             status_code=409, detail="이미 존재하는 과제 번호입니다."
         ) from error
     return {"ok": True, "row_id": row_id}
+
+
+# ---------- 간트 차트 생성기 저장 API ----------
+
+# 한글 라벨 -> 상태 코드 역색인 맵(파생 상태 라벨을 코드로 맞추기 위함)
+_STATUS_BY_LABEL = {label: code for code, label in STATUS.items() if code}
+
+
+def _map_status_code(value: Any) -> str:
+    """상태 값(코드 또는 한글 라벨)을 코드로 맞춥니다.
+
+    간트 차트 생성기 상태 셀렉터는 코드("doing")나 한글 라벨("진행중")
+    값이 올 수 있습니다. 알 수 없는 값은 빈 문자열로 저장합니다.
+    """
+    text = str(value or "").strip()
+    if text in STATUS:
+        return text
+    return _STATUS_BY_LABEL.get(text, "")
+
+
+def _clean_sub_name(value: Any) -> str:
+    """서브아이템 제목을 정리합니다: 앞뒤 공백 제거, 줄바꿈 제거."""
+    return re.sub(r"[\r\n]+", "", str(value or "")).strip()
+
+
+def _new_sub_no() -> str:
+    """task_sub 고유 번호(no)에 넣을 전역 고유값을 만듭니다."""
+    stamp = datetime.now().strftime("%y%m%d%H%M%S")
+    return f"{stamp}{uuid.uuid4().hex[:8]}"
+
+
+@router.post("/api/task_indi/save_gantt/{row_id}")
+async def save_gantt(row_id: int, request: Request, payload: dict = Body(...)):
+    """간트 차트 생성기 저장: 서브아이템(task_sub) 정비 + 과제(task_indi) 갱신.
+
+    절차:
+    1) 점검: 모든 서브아이템에 제목이 있어야 합니다(하나라도 비면 전체 거부).
+    2) 데이터 정비: 이 task_no의 기존 서브아이템 행을 삭제하고 새로 만듭니다.
+       - task_no: 메인 과제번호 / item_no: 서브아이템 순번
+       - item_name: 제목(공백 제거, 줄바꿈 제거) / item_status: 상태
+       - item_progress: 완료(comp)된 서브아이템의 백분율
+       - target_sDate/target_eDate: 계획 시작/종료일
+       - result_sDate/result_eDate: 실행 시작/종료일
+    3) task_indi 갱신: status, progress(item_progress와 같은 값), 날짜 4종,
+       sub_item_count(서브아이템 갯수 — 취소(drop)는 없는 것으로 제외).
+    """
+    user = _current_user(request)
+    require_csrf(request)
+    tb_name, _ = _resolve_table("task_indi")
+    db = request.app.state.db
+
+    existing = _get_row(db, tb_name, row_id)
+    if existing is None:
+        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.")
+    if not _can_manage(existing, user):
+        raise HTTPException(status_code=403, detail="수정할 권한이 없습니다.")
+
+    task_no = str(existing.get("task_no", "") or "")
+    if not task_no:
+        raise HTTPException(status_code=400, detail="과제 번호가 없는 과제입니다.")
+
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="요청 본문이 올바르지 않습니다.")
+    raw_items = payload.get("items") or []
+    if not isinstance(raw_items, list):
+        raise HTTPException(status_code=400, detail="서브아이템 목록이 올바르지 않습니다.")
+
+    # 1) 점검: 서브아이템 제목(공백/줄바꿈 제거 후 빈 항목이 있으면 전체 거부)
+    items: list[dict[str, str]] = []
+    for index, raw in enumerate(raw_items):
+        if not isinstance(raw, dict):
+            raise HTTPException(
+                status_code=400,
+                detail=f"{index + 1}번째 서브아이템 정보가 올바르지 않습니다.",
+            )
+        name = _clean_sub_name(raw.get("item_name"))
+        if not name:
+            raise HTTPException(
+                status_code=400,
+                detail=f"{index + 1}번째 서브아이템의 제목이 비어 있습니다.",
+            )
+        items.append(
+            {
+                "item_no": str(index + 1),
+                "item_name": name,
+                "item_status": _map_status_code(raw.get("item_status")),
+                "target_sDate": str(raw.get("target_sDate", "") or "").strip(),
+                "target_eDate": str(raw.get("target_eDate", "") or "").strip(),
+                "result_sDate": str(raw.get("result_sDate", "") or "").strip(),
+                "result_eDate": str(raw.get("result_eDate", "") or "").strip(),
+            }
+        )
+
+    # 2) 아이템 카운트·완료 백분율: 취소(drop) 상태의 서브아이템은 없는
+    #    것처럼 취급합니다 — 카운트(sub_item_count)와 진행률 분모에서 제외합니다.
+    #    (진행률 = 완료(comp)된 아이템 / 세는 아이템, 세는 아이템이 없으면 0)
+    counted = [item for item in items if item["item_status"] != "drop"]
+    total = len(counted)
+    done = sum(1 for item in counted if item["item_status"] == "comp")
+    progress = str(round(done * 100 / total)) if total else "0"
+
+    # 3) 데이터 정비 + 저장(하나의 트랜잭션: 중간 실패 시 전부 되돌립니다)
+    with closing(db.get_db(DB_TASK)) as connection:
+        try:
+            connection.execute(
+                f'DELETE FROM "{TB_TASK_SUB}" WHERE "task_no" = ?', (task_no,)
+            )
+            for item in items:
+                connection.execute(
+                    f'INSERT INTO "{TB_TASK_SUB}" '
+                    '("no", "task_no", "item_no", "item_name", "item_status", '
+                    '"item_progress", "target_sDate", "target_eDate", '
+                    '"result_sDate", "result_eDate") '
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        _new_sub_no(),
+                        task_no,
+                        item["item_no"],
+                        item["item_name"],
+                        item["item_status"],
+                        progress,
+                        item["target_sDate"],
+                        item["target_eDate"],
+                        item["result_sDate"],
+                        item["result_eDate"],
+                    ),
+                )
+            connection.execute(
+                f'UPDATE "{tb_name}" SET "status" = ?, "progress" = ?, '
+                '"target_sDate" = ?, "target_eDate" = ?, "result_sDate" = ?, '
+                '"result_eDate" = ?, "sub_item_count" = ?, "updated_at" = ? '
+                "WHERE row_id = ?",
+                (
+                    _map_status_code(payload.get("status")),
+                    progress,
+                    str(payload.get("target_sDate", "") or "").strip(),
+                    str(payload.get("target_eDate", "") or "").strip(),
+                    str(payload.get("result_sDate", "") or "").strip(),
+                    str(payload.get("result_eDate", "") or "").strip(),
+                    str(total),
+                    _now(),
+                    row_id,
+                ),
+            )
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+    return {"ok": True, "sub_item_count": total, "progress": progress}
+
+
+@router.get("/api/task_indi/sub_items/{row_id}")
+async def get_sub_items(row_id: int, request: Request):
+    """과제별 서브아이템 목록을 반환합니다(간트 차트 생성기 복원용).
+
+    task_sub에서 이 과제의 task_no로 조회하고 item_no 순서로 정렬합니다.
+    (저장 시 삭제 후 재생성하므로 현재 목록과 순서가 그대로 반영됩니다)
+    """
+    user = _current_user(request)
+    tb_name, _ = _resolve_table("task_indi")
+    db = request.app.state.db
+
+    existing = _get_row(db, tb_name, row_id)
+    if existing is None:
+        raise HTTPException(status_code=404, detail="과제를 찾을 수 없습니다.")
+    if not _can_manage(existing, user):
+        raise HTTPException(status_code=403, detail="조회할 권한이 없습니다.")
+
+    task_no = str(existing.get("task_no", "") or "")
+    if not task_no:
+        return {"items": []}
+
+    with closing(db.get_db(DB_TASK)) as connection:
+        rows = connection.execute(
+            f'SELECT "item_no", "item_name", "item_status", '
+            '"target_sDate", "target_eDate", "result_sDate", "result_eDate" '
+            f'FROM "{TB_TASK_SUB}" WHERE "task_no" = ? '
+            'ORDER BY CAST("item_no" AS INTEGER), "row_id"',
+            (task_no,),
+        ).fetchall()
+    items = [
+        {
+            "item_no": str(row["item_no"] or ""),
+            "item_name": str(row["item_name"] or ""),
+            "item_status": str(row["item_status"] or ""),
+            "target_sDate": str(row["target_sDate"] or ""),
+            "target_eDate": str(row["target_eDate"] or ""),
+            "result_sDate": str(row["result_sDate"] or ""),
+            "result_eDate": str(row["result_eDate"] or ""),
+        }
+        for row in rows
+    ]
+    return {"items": items}
 
 
 @router.post("/api/{table}/delete")

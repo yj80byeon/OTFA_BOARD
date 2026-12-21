@@ -1,4 +1,18 @@
 """SQLite 데이터베이스와 테이블의 이름, 컬럼을 정리한 파일입니다."""
+from datetime import datetime
+
+# 라인정보를 저장하는 dept.db의 테이블과 컬럼
+DB_DEPT = "dept"
+TB_DEPT_LIST = "dept_list"
+COL_DEPT_LIST = [
+    "dept",            # 부서이름
+    "line",            # 라인이름
+    "sdwt",            # 분임조이름
+]
+A_DEPT = ["ETCH", "ETCH", "ETCH", "ETCH"]
+A_LINE = ["S3", "S3", "S5", "S5"]
+A_SDWT = ["ASTRO_S3", "TELENT_S3", "ASTRO_S5", "TELENT_S5"]
+
 
 # 예약 작업을 저장하는 scheduler.db의 테이블과 컬럼입니다.
 DB_SCH = "scheduler"
@@ -50,6 +64,8 @@ COL_USER_LIST = [
     "token_created_at", # 코드 발송 시각
     "token_attempts",# 코드 입력 실패 횟수
     "cre_date",      # 계정을 만든 날짜
+    "line",          # 소속 라인
+    "sdwt",          # 소속 분임조
 ]
 COL_USER_SESS = [
     "session_id",  # 브라우저 세션을 구분하는 값
@@ -59,11 +75,13 @@ COL_USER_SESS = [
     "last_seen",   # 마지막 요청 시각
 ]
 
-# 개인별 과제를 입력 관리하는 task_inid.db의 테이블과 컬럼입니다. 
+# 개인별 과제를 입력 관리하는 task_manage.db의 테이블과 컬럼입니다. 
 DB_TASK = "task_manage"
 TB_TASK_DEPT = "task_dept"
 TB_TASK_INDI = "task_indi"
+TB_TASK_SUB = "task_sub"
 TB_EFF_LEVEL = "eff_level"
+TB_PARAMS    = "parameters"
 COL_TASK_DEPT = [
     "line",          # 소속 라인
     "sdwt",          # 소속 분임조
@@ -82,14 +100,9 @@ COL_TASK_DEPT = [
     "priority",      # 과제 우선순위: 상/중/하
     "status",        # 과제 상태: 시작전/진행중/완료/보류/취소
     "use_tool",      # 사용 도구
-    "step_subject",  # 단계별 제목
-    "step_progress", # 단계별 진행 상황 %
-    "process",       # 과제 총 진행상황 %
+    "progress",      # 과제 총 진행상황 %
     "created_at",    # 과제 생성 시각
     "updated_at",    # 과제 수정 시각
-    "start_date",    # 과제 시작일
-    "end_date",      # 과제 종료일  
-    "remarks",       # 비고
 ]
 COL_TASK_INDI = [
     "line",          # 소속 라인
@@ -109,20 +122,62 @@ COL_TASK_INDI = [
     "priority",      # 과제 우선순위: 상/중/하
     "status",        # 과제 상태: 시작전/진행중/완료/보류/취소
     "use_tool",      # 사용 도구
-    "step_subject",  # 단계별 제목
-    "step_progress", # 단계별 진행 상황 %
-    "process",       # 과제 총 진행상황 %
+    "sub_item_count",# 서브 아이템 개수
+    "progress",      # 과제 총 진행상황 %
     "created_at",    # 과제 생성 시각
     "updated_at",    # 과제 수정 시각
-    "start_date",    # 과제 시작일
-    "end_date",      # 과제 종료일  
-    "remarks",       # 비고
+    "target_sDate",  # 목표 시작일
+    "target_eDate",  # 목표 종료일
+    "result_sDate",  # 결과 시작일
+    "result_eDate"   # 결과 종료일
 ]
+COL_TASK_SUB = [
+    "no",            # 항목 고유 번호
+    "task_no",       # 메인 과제번호
+    "item_no",       # 항목 번호
+    "item_name",     # 항목 이름
+    "item_status",   # 항목 상태
+    "item_progress", # 항목 진행상황
+    "target_sDate",  # 목표 시작일
+    "target_eDate",  # 목표 종료일
+    "result_sDate",  # 결과 시작일
+    "result_eDate",  # 결과 종료일
+    "memo"           # 메모
+]
+
 COL_EFF_LEVEL = [
     "eff_level1",    # 효과파악 대분류
     "eff_level2",    # 효과파악 중분류
     "eff_level3",    # 효과파악 소분류      
 ]
+COL_PARAM = [
+    "name",         # 파라미터 이름
+    "value",        # 파라미터 값  
+]
+A_PARAMS = [
+    {
+        "name"  : "target_year",
+        "value" : datetime.now().year
+    }
+]
+A_LEVEL1 = ["생산","생산","생산","생산",
+            "혁신","혁신","혁신","혁신",
+            "품질","품질","품질",
+            "DX","DX","DX","DX" ,
+            ]
+A_LEVEL2 = ["효율","효율","생산성","생산성",  
+            "COEN","부품","설비","부품",
+            "불량","불량","불량", 
+            "자동화","자동화","자동화","자동화",          
+            ] 
+A_LEVEL3 = ["성능효율","정지로스","UPEH","WPD",            
+            "원가절감","개조개선","셋업/이설","부품공급",
+            "WF-LOSS","DEFECT","ITL'K",
+            "업무단축","업무자동","GPM관리","EFO자동",
+            ]
+
+
+
 
 
 
@@ -147,11 +202,19 @@ DB2 = {
 }
 DB3 = {
     "DB_NAME": DB_TASK,
-    "TB_NAME": [TB_TASK_DEPT, TB_TASK_INDI, TB_EFF_LEVEL],
-    "COLS": {TB_TASK_DEPT: COL_TASK_DEPT, TB_TASK_INDI: COL_TASK_INDI, TB_EFF_LEVEL: COL_EFF_LEVEL},
-    "UNIQUE": {TB_TASK_DEPT: ["task_no"], TB_TASK_INDI: ["task_no"], TB_EFF_LEVEL: ["row_id"]}
+    "TB_NAME": [TB_TASK_DEPT, TB_TASK_INDI, TB_EFF_LEVEL, TB_TASK_SUB, TB_PARAMS],
+    "COLS": {TB_TASK_DEPT: COL_TASK_DEPT, TB_TASK_INDI: COL_TASK_INDI, TB_EFF_LEVEL: COL_EFF_LEVEL, TB_TASK_SUB: COL_TASK_SUB, TB_PARAMS: COL_PARAM},
+    "UNIQUE": {TB_TASK_DEPT: ["task_no"], TB_TASK_INDI: ["task_no"], TB_TASK_SUB:["no"], TB_EFF_LEVEL: ["row_id"], TB_PARAMS: ["name"]}
 }
-INIT_DBS = [DB1, DB2, DB3]
+DB4 = {
+    "DB_NAME": DB_DEPT,
+    "TB_NAME": [TB_DEPT_LIST],
+    "COLS": {TB_DEPT_LIST: COL_DEPT_LIST},
+    "UNIQUE": {TB_DEPT_LIST: ["sdwt"]},
+}
+
+
+INIT_DBS = [DB1, DB2, DB3, DB4]
 
 # DB 이름으로 설정을 바로 찾을 수 있게 사전을 만듭니다.
 DATABASES = {}

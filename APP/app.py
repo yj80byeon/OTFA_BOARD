@@ -12,6 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from config import Config
 from APP.process.dashboard_manager import DashboardManager
 from APP.process.db_manager import DBM
+from APP.process.db_seed import seed_default_data
 from APP.process.log_manager import LOGGER
 from APP.process.login_manager import LoginManager
 from APP.process.mail_manager import MAIL
@@ -24,7 +25,10 @@ from APP.router.log_view.router import router as log_view_router
 from APP.router.dashboard.router import router as dashboard_router
 from APP.router.file_ui.router import router as file_ui_router
 from APP.router.login.router import router as login_router
-from APP.router.task_manager.router import router as task_manager_router
+from APP.router.task_manager.router import (
+    ensure_default_params,
+    router as task_manager_router,
+)
 
 
 def create_app() -> FastAPI:
@@ -33,6 +37,10 @@ def create_app() -> FastAPI:
     logger.msg(f"{'▨' * 30} SCHEDULER APP START {'▨' * 30}")
     db = DBM(logger)
     db.initial_DBS()
+    # 테이블 초기화 후 db_config에 정의된 기본 데이터(시드)를 채웁니다.
+    seed_default_data(db)
+    # 테이블 초기화 후 목표년도(target_year) 등 화면 파라미터 기본값을 채웁니다.
+    ensure_default_params(db)
     mail_manager = MAIL(logger)
     login_manager = LoginManager(db, logger, mail_manager)
     login_manager.ensure_bootstrap_admin()

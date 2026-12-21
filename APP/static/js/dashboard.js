@@ -12,13 +12,13 @@
   const accessTableCaption = document.querySelector('#access-table-caption');
   const hourlyTableHead = document.querySelector('#hourly-table-head');
   const hourlyTableFullViewInput = document.querySelector('#hourly-table-full-view');
-  // 페이지 별칭에는 이름 변경 전(page1/page2) 과거 로그 값도 함께 남깁니다.
+  // 페이지 별칭에는 이름 변경 전(page1/page2, page3.html, page4.html) 과거 로그 값도 함께 남깁니다.
   const knownPageColumns = [
     { label: 'dashboard', pages: ['dashboard.html', 'dashboard', '/dashboard/dashboard'] },
     { label: 'page1', pages: ['job_list.html', 'page1.html', 'page1', '/schedule/job_ui', '/schedule/page1'] },
     { label: 'page2', pages: ['create_job.html', 'page2.html', 'page2', '/schedule/add_job', '/schedule/page2'] },
-    { label: 'page3', pages: ['page3.html', 'page3', '/user/user_list', '/user/page3', '/app2/page3'] },
-    { label: 'page4', pages: ['page4.html', 'page4', '/log/log_view', '/log/page4', '/app3/page4', '/app2/page4'] },
+    { label: 'page3', pages: ['user_list.html', 'page3.html', 'page3', '/user/user_list', '/user/page3', '/app2/page3'] },
+    { label: 'page4', pages: ['logs.html', 'page4.html', 'page4', '/log/log_view', '/log/page4', '/app3/page4', '/app2/page4'] },
     { label: '파일관리', pages: ['파일관리'] },
     { label: '과제 관리', pages: ['task_dept.html', 'task_indi.html', '/task_manager/dept', '/task_manager/indi'] },
   ];

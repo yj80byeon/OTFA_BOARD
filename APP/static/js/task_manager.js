@@ -14,101 +14,89 @@
   const TABLE_TITLE = root.dataset.title || "과제";
   const API_BASE = `/task_manager/api/${TABLE}`;
 
-  // 표에 보여줄 컬럼(가독성을 위한 핵심 컬럼만 표시, 전체 편집은 모달에서)
+  // 표에 보여줄 컬럼(사용자 지정 순서/제목, 전체 편집은 모달에서).
   const TABLE_COLUMNS = [
-    { key: "task_no", label: "과제번호" },
-    { key: "line", label: "라인" },
-    { key: "sdwt", label: "분임조" },
-    { key: "year", label: "연도" },
-    { key: "owner", label: "제주인" },
-    { key: "co-worker", label: "공동작업자" },
-    { key: "subject", label: "과제목제" },
-    { key: "priority", label: "우선순위" },
+    { key: "eff_level1", label: "대분류" },
+    { key: "eff_level2", label: "중분류" },
+    { key: "eff_level3", label: "소분류" },
+    { key: "priority", label: "중요도" },
     { key: "status", label: "상태" },
-    { key: "process", label: "진행률" },
-    { key: "start_date", label: "시작일" },
-    { key: "end_date", label: "종료일" },
+    { key: "subject", label: "과제제목", align: "left" },
+    { key: "owner", label: "담당자" },
+    { key: "co-worker", label: "협력자" },
+    { key: "progress", label: "진척률" },
   ];
 
-  // 필터 검색 대상 컬럼(8개)
+  // 필터 검색 대상 컬럼(키워드 검색 체크박스)
+  // 대분류/중분류/소분류, 상태, 과제제목, 담당자로 검색합니다.
+  // 상태는 한글 라벨(예: "진행중") 또는 코드 값으로,
+  // 담당자는 표에 보이는 이름 또는 저장된 id로 검색됩니다.
   const SEARCH_FIELDS = [
-    { key: "line", label: "라인" },
-    { key: "sdwt", label: "분임조" },
-    { key: "subject", label: "과제목제" },
-    { key: "owner", label: "제주인" },
-    { key: "co-worker", label: "공동작업자" },
-    { key: "description", label: "과제설명" },
-    { key: "error_define", label: "오류정의" },
-    { key: "howto", label: "해결방법" },
+    { key: "eff_level1", label: "대분류" },
+    { key: "eff_level2", label: "중분류" },
+    { key: "eff_level3", label: "소분류" },
+    { key: "status", label: "상태" },
+    { key: "subject", label: "과제제목" },
+    { key: "owner", label: "담당자" },
   ];
 
-  // 추가/수정 모달 폼: 사용자 입력 가능 컬럼을 그룹으로 묶음
-  const FORM_GROUPS = [
-    {
-      title: "기본 정보",
-      fields: [
-        { key: "task_no", label: "과제 번호", required: true },
-        { key: "line", label: "라인" },
-        { key: "sdwt", label: "분임조" },
-        { key: "year", label: "계획연도", placeholder: "2026" },
-        { key: "cre_date", label: "생성일자", type: "date" },
-        { key: "owner", label: "과제주인" },
-        { key: "co-worker", label: "공동작업자" },
-        { key: "subject", label: "과제목제" },
-      ],
-    },
-    {
-      title: "오류 및 해결",
-      fields: [
-        { key: "description", label: "과제 설명", type: "textarea" },
-        { key: "error_define", label: "오류 정의", type: "textarea" },
-        { key: "howto", label: "오류 해결 방법", type: "textarea" },
-      ],
-    },
-    {
-      title: "효과악 및 분류",
-      fields: [
-        { key: "eff_level1", label: "효과악 대분류", datalist: "tm-eff1" },
-        { key: "eff_level2", label: "효과악 중분류", datalist: "tm-eff2" },
-        { key: "eff_level3", label: "효과악 소분류", datalist: "tm-eff3" },
-        { key: "priority", label: "우선순위", type: "select", options: ["상", "중", "하"] },
-        { key: "status", label: "상태", type: "select", options: ["시작전", "진행중", "완료", "보류", "취소"] },
-        { key: "use_tool", label: "사용 도구" },
-      ],
-    },
-    {
-      title: "진행 관리",
-      fields: [
-        { key: "step_subject", label: "단계별 제목" },
-        { key: "step_progress", label: "단계별 진행(%)", type: "number", min: 0, max: 100 },
-        { key: "process", label: "총 진행률(%)", type: "number", min: 0, max: 100 },
-        { key: "start_date", label: "시작일", type: "date" },
-        { key: "end_date", label: "종료일", type: "date" },
-        { key: "remarks", label: "비고", type: "textarea" },
-      ],
-    },
-  ];
+  // 추가/수정 모달 폼: 입력 필드 정의(값 채우기/수집에 쓰이는 키와 속성)
+  // 위젯: select=옵션 채움, radio=세로 라디오 목록,
+  //       usetool=옵션 라디오+"기타" 선택 자유 입력창(상시 표시, 평시 disabled),
+  //       owner/coworker=이름 표시·id 저장, effbox=효과파악 소분류 체크박스 상자
+  // 참고: 모달에 없는 키는 저장 시 본문에 포함되지 않아 기존 DB 값이 보존됩니다.
+  const FORM_FIELDS = {
+    line: { label: "라인", widget: "select" },
+    sdwt: { label: "분임조", widget: "select" },
+    year: { label: "계획년도", placeholder: "2026" },
+    cre_date: { label: "생성일자", type: "date", disabled: true },
+    task_no: { label: "과제번호", required: true, readonly: true },
+    subject: { label: "과제 제목", required: true },
+    owner: { label: "과제 담당자", widget: "owner", disabled: true },
+    "co-worker": { label: "공동 작업자(선택)", widget: "coworker" },
+    error_define: { label: "과제설명/문제점확인", type: "textarea" },
+    howto: { label: "해결방법(아이디어)", type: "textarea" },
+    priority: { label: "우선순위", required: true, widget: "radio", optionsKey: "priority" },
+    // 추가 모드 기본 선택: 과제상태 "시작전"(ready)
+    status: { label: "과제상태", widget: "radio", optionsKey: "status", default: "notset" },
+    use_tool: { label: "사용도구", widget: "usetool", optionsKey: "use_tool" },
+    eff_level3: { label: "효과파악 선택",  required: true, widget: "effbox" },
+  };
+
+  // 값 채우기/수집을 필드별로 따로 처리하는 키(옵션/이름/복수선택/라디오 등 특수 위젯)
+  const SPECIAL_FIELD_KEYS = new Set([
+    "owner",
+    "co-worker",
+    "use_tool",
+    "line",
+    "sdwt",
+    "priority",
+    "status",
+    "eff_level3",
+  ]);
 
   // 페이지 네비게이션에 표시할 최대 페이지 번호 개수
   const PAGE_WINDOW = 5;
-
-  const MODE_LABELS = {
-    view: "조회 모드",
-    delete: "삭제 모드 - 삭제할 행을 체크하고 저장을 누르세요",
-  };
 
   // ---------- DOM 참조 ----------
   const addButton = document.getElementById("tm-add");
   const deleteButton = document.getElementById("tm-delete");
   const saveButton = document.getElementById("tm-save");
   const cancelButton = document.getElementById("tm-cancel");
-  const modeLabel = document.getElementById("tm-mode");
   const messageBox = document.getElementById("tm-message");
-  const rowCount = document.getElementById("tm-row-count");
   const tableHead = document.getElementById("tm-table-head");
   const tableBody = document.getElementById("tm-table-body");
   const filterInput = document.getElementById("tm-filter-input");
   const filterClear = document.getElementById("tm-filter-clear");
+  // 툴바 조직 필터/목표년도: 부서/개인 화면 모두 동일한 서식으로 설치되어 있다
+  // (요소 없는 화면을 대비해 null 안전 처리는 유지)
+  const lineFilterSelect = document.getElementById("tm-line-filter");
+  const sdwtFilterSelect = document.getElementById("tm-sdwt-filter");
+  const goalYearInput = document.getElementById("tm-goal-year");
+  const goalYearSaveButton = document.getElementById("tm-goal-year-save");
+  const goalYearGroup = document.getElementById("tm-goal-year-group");
+  const goalYearValue = document.getElementById("tm-goal-year-value");
+  const goalYearLabel = document.getElementById("tm-goal-year-label");
   const fieldOptions = document.getElementById("tm-field-options");
   const pageSizeSelect = document.getElementById("tm-page-size");
   const pageNumbers = document.getElementById("tm-page-numbers");
@@ -129,10 +117,24 @@
   let filterKeywords = [];
   let filterLogic = "or";
   let filterFields = new Set(SEARCH_FIELDS.map((field) => field.key));
+  let filterLine = ""; // 라인 필터(툴바 셀렉터, 페이지 진입 시 접속자 소속 기본값)
+  let filterSdwt = ""; // 분임조 필터(선택된 라인의 하위 옵션만)
   let currentPage = 1;
-  let pageSize = 20;
+  // 페이지별 행 수 초기값: 행 수 셀렉터의 선택값(HTML selected)을 읽습니다.
+  // (셀렉터를 쓰지 않는 경우 대비 20 폴백)
+  let pageSize = Number(pageSizeSelect && pageSizeSelect.value) || 20;
   let editingRowId = null; // null=추가, 숫자=수정
   let filterTimer = null;
+  let selectedRowId = null; // 간트 차트 생성기에 세팅된 행(개인 화면)
+
+  // 모달 옵션/위젯 상태
+  let modalMeta = null; // modal_options 응답 캐시
+  let modalMetaPromise = null;
+  let effTree = []; // 효과파악 대/중/소분류 조합 목록
+  let effTreePromise = null;
+  let labelMaps = {}; // 코드->한글 표시 매핑(표 렌더링용)
+  let ownerValue = ""; // 과제주인 id(화면에는 이름으로 표시)
+  let coworkerIds = []; // 선택된 공동작업자 id 목록
 
   const userId = document.body.dataset.userId || "";
   const isAdmin = (document.body.dataset.userLevel || "") !== "general"
@@ -154,10 +156,6 @@
     delete messageBox.dataset.state;
   }
 
-  function showModeError(text) {
-    modeLabel.textContent = text;
-    modeLabel.classList.add("mode-error");
-  }
 
   // ---------- 모드 ----------
   function setMode(nextMode, message) {
@@ -166,13 +164,10 @@
     deleteButton.disabled = mode !== "view";
     saveButton.disabled = mode === "view";
     cancelButton.disabled = mode === "view";
-    modeLabel.classList.remove("mode-error");
-    modeLabel.textContent = MODE_LABELS[mode];
     setMessage(message || "");
   }
 
   // ---------- 필터 ----------
-  // 쉼표로 구분한 키워드를 배열로 정리합니다.
   function parseKeywords(text) {
     return String(text || "")
       .split(",")
@@ -181,28 +176,119 @@
   }
 
   // 하나의 키워드가 선택된 컬럼 중 하나라도 포함하는지 확인합니다.
+  // 코드 저장 컬럼(우선순위 등)은 한글 라벨로도 검색합니다.
   function keywordMatchesRow(keyword, row) {
     const lower = keyword.toLowerCase();
     for (const field of filterFields) {
-      if (String(row[field] ?? "").toLowerCase().includes(lower)) {
+      const raw = String(row[field] ?? "").toLowerCase();
+      if (raw.includes(lower)) {
         return true;
+      }
+      const map = labelMaps[field];
+      const label = map ? String(map[row[field] ?? ""] ?? "").toLowerCase() : "";
+      if (label && label.includes(lower)) {
+        return true;
+      }
+      // 담당자는 id로 저장되므로 화면에 보이는 이름으로도 검색합니다.
+      if (field === "owner") {
+        const names = (modalMeta && modalMeta.names) || {};
+        const ownerName = String(names[row[field] ?? ""] || "").toLowerCase();
+        if (ownerName && ownerName.includes(lower)) {
+          return true;
+        }
       }
     }
     return false;
   }
 
-  // 필터가 적용된 전체 목록(OR: 하나 이상 일치, AND: 모두 일치)
-  function getVisibleItems() {
-    if (filterKeywords.length === 0) {
-      return items;
+  // ---------- 표 정렬 ----------
+  // 표가 리스트될 때 대분류 > 중분류 > 소분류 > 중요도 > 상태 > 진척률 순으로 정렬합니다.
+  // (부서/개인 화면 동일 적용)
+  // 중요도/상태는 옵션 정의 순서(상>중>하, 시작전>진행중>완료>보류>취소)를 따르고,
+  // 진척률은 숫자 오름차순, 나머지 텍스트는 한글 사전순이며 빈 값은 항상 뒤로 보냅니다.
+  const SORT_KEYS = [
+    "eff_level1",
+    "eff_level2",
+    "eff_level3",
+    "priority",
+    "status",
+    "progress",
+  ];
+
+  // 옵션 정의 순서로 순위 맵을 만듭니다(빈 값 placeholder는 제외).
+  function sortRankMap(optionsKey) {
+    const options = ((modalMeta && modalMeta.options) || {})[optionsKey] || [];
+    const rank = new Map();
+    let index = 0;
+    for (const option of options) {
+      if (!option.value) continue;
+      rank.set(String(option.value), index++);
     }
-    return items.filter((row) => {
-      const results = filterKeywords.map((keyword) => keywordMatchesRow(keyword, row));
-      if (filterLogic === "and") {
-        return results.every(Boolean);
+    return rank;
+  }
+
+  function compareTaskText(a, b) {
+    return String(a).localeCompare(String(b), "ko", { numeric: true });
+  }
+
+  // 한 컬럼 비교: 빈 값은 뒤로, 순위 맵이 있으면 순위 순, 진척률은 숫자, 그 외는 텍스트 순.
+  function compareTaskColumn(a, b, key, rankMap) {
+    const va = a[key] === null || a[key] === undefined ? "" : String(a[key]);
+    const vb = b[key] === null || b[key] === undefined ? "" : String(b[key]);
+    if (!va && !vb) return 0;
+    if (!va) return 1;
+    if (!vb) return -1;
+    if (rankMap) {
+      const ra = rankMap.has(va) ? rankMap.get(va) : Number.MAX_SAFE_INTEGER;
+      const rb = rankMap.has(vb) ? rankMap.get(vb) : Number.MAX_SAFE_INTEGER;
+      if (ra !== rb) return ra - rb;
+      return compareTaskText(va, vb); // 순위 밖 값은 텍스트로 보조 정렬
+    }
+    if (key === "progress") {
+      const na = Number.parseFloat(va);
+      const nb = Number.parseFloat(vb);
+      if (!Number.isNaN(na) && !Number.isNaN(nb) && na !== nb) return na - nb;
+    }
+    return compareTaskText(va, vb);
+  }
+
+  // 정렬마다 순위 맵을 한 번만 만들어 비교 함수를 반환합니다.
+  function makeTaskRowComparator() {
+    const rankMaps = {
+      priority: sortRankMap("priority"),
+      status: sortRankMap("status"),
+    };
+    return (a, b) => {
+      for (const key of SORT_KEYS) {
+        const result = compareTaskColumn(a, b, key, rankMaps[key] || null);
+        if (result !== 0) return result;
       }
-      return results.some(Boolean);
-    });
+      return 0;
+    };
+  }
+
+  // 필터가 적용된 전체 목록(라인/분임조 셀렉터 + 키워드 OR/AND)
+  function getVisibleItems() {
+    let list = items;
+    if (filterLine) {
+      list = list.filter((row) => String(row.line ?? "") === filterLine);
+    }
+    if (filterSdwt) {
+      list = list.filter((row) => String(row.sdwt ?? "") === filterSdwt);
+    }
+    if (filterKeywords.length > 0) {
+      list = list.filter((row) => {
+        const results = filterKeywords.map((keyword) => keywordMatchesRow(keyword, row));
+        if (filterLogic === "and") {
+          return results.every(Boolean);
+        }
+        return results.some(Boolean);
+      });
+    }
+    // 표가 리스트될 때 대분류>중분류>소분류>중요도>상태>진척률 순으로 정렬
+    // (부서/개인 화면 동일 적용)
+    list = [...list].sort(makeTaskRowComparator());
+    return list;
   }
 
   function applyFilter() {
@@ -281,12 +367,32 @@
   }
 
   // ---------- 표 렌더링 ----------
-  function updateCount() {
-    if (rowCount) rowCount.textContent = `${getVisibleItems().length}rows`;
+
+  // 라인/분임조 셀렉터가 "전체" 상태일 때 표 좌측에 덧붙일 컬럼.
+  // (행 데이터는 각 행의 line/sdwt 필드에서 가져옵니다.)
+  const LINE_SDWT_COLUMNS = [
+    { key: "line", label: "라인" },
+    { key: "sdwt", label: "분임조" },
+  ];
+
+  // 라인/분임조 컬럼 표시 여부:
+  // - 셀렉터 중 하나라도 "전체"이면 표시 (행마다 소속 라인/분임조를 확인해야 하므로)
+  // - 둘 다 특정 값으로 선택하면 미표시 (모든 행이 같은 값이라 볼 필요가 없으므로)
+  // - 셀렉터가 없는 화면은 표시하지 않습니다.
+  function showLineSdwtColumns() {
+    if (!lineFilterSelect && !sdwtFilterSelect) return false;
+    return filterLine === "" || filterSdwt === "";
   }
 
+  function effectiveTableColumns() {
+    return showLineSdwtColumns()
+      ? [...LINE_SDWT_COLUMNS, ...TABLE_COLUMNS]
+      : TABLE_COLUMNS;
+  }
+
+
+
   function render() {
-    updateCount();
     clampCurrentPage();
     renderHead();
     renderBody();
@@ -314,7 +420,7 @@
       th.append(label);
       row.append(th);
     }
-    for (const column of TABLE_COLUMNS) {
+    for (const column of effectiveTableColumns()) {
       const th = document.createElement("th");
       th.scope = "col";
       th.textContent = column.label;
@@ -337,12 +443,12 @@
       const cell = document.createElement("td");
       const span = document.createElement("div");
       span.className = "tm-empty";
-      span.textContent = filterKeywords.length > 0
+      span.textContent = filterKeywords.length > 0 || filterLine || filterSdwt
         ? "검색 조건에 맞는 과제가 없습니다."
         : "등록된 과제가 없습니다. 과제추가를 눌러 새 과제를 등록하세요.";
       cell.append(span);
-      // 두 모드 모두 열 수가 13(컬럼 12 + 체크박스 또는 관리)로 동일하다.
-      cell.colSpan = TABLE_COLUMNS.length + 1;
+      // 두 모드 모두 열 수가 동일하다(표시 컬럼 수 + 체크박스 또는 관리 열 1개).
+      cell.colSpan = effectiveTableColumns().length + 1;
       row.append(cell);
       tableBody.append(row);
       return;
@@ -372,10 +478,46 @@
       td.append(box);
       row.append(td);
     }
-    for (const column of TABLE_COLUMNS) {
+    let statusLabel = ""; // 행 클릭 시 차트 생성기로 넘길 상태 한글 라벨
+    for (const column of effectiveTableColumns()) {
       const td = document.createElement("td");
-      const value = item[column.key];
-      td.textContent = value === null || value === undefined || value === "" ? "-" : String(value);
+      // 컬럼 정의에 align이 있으면 내용 정렬을 적용(제목행은 가운데 유지)
+      if (column.align === "left") td.classList.add("tm-td-left");
+      if (column.key === "co-worker") {
+        // 협력자: 저장된 id 대신 이름으로 표시합니다.
+        // 3명 초과 시 "첫 이름외 x명"으로 축약하고, 마우스를 올리면(title 풍선)
+        // 전체 구성원 이름을 보여줍니다.
+        const names = (modalMeta && modalMeta.names) || {};
+        const allNames = String(item["co-worker"] || "")
+          .split(",")
+          .map((part) => part.trim())
+          .filter((part) => part !== "")
+          .map((id) => names[id] || id);
+        const { text, tip } = formatCoworkerNames(allNames);
+        td.textContent = text || "-";
+        if (tip) td.title = tip;
+      } else if (column.key === "owner") {
+        // 담당자: 저장된 id 대신 화면에 보이는 이름으로 표시합니다.
+        // 이름 매핑이 없으면 id를 그대로 표시하고, 빈값은 "-"입니다.
+        const names = (modalMeta && modalMeta.names) || {};
+        const ownerValue = String(item.owner || "");
+        td.textContent = ownerValue ? names[ownerValue] || ownerValue : "-";
+      } else if (column.key === "subject") {
+        // 과제제목: 제목 뒤에 서브아이템 갯수(sub_item_count)를 조그만
+        // 뱃지로 표시합니다. 서브아이템이 없으면(0/빈값) 뱃지 없이 제목만.
+        td.textContent = displayCellText(column.key, item[column.key]);
+        const subCount = Number.parseInt(item.sub_item_count, 10) || 0;
+        if (subCount > 0) {
+          const badge = document.createElement("span");
+          badge.className = "tm-sub-count-badge";
+          badge.textContent = String(subCount);
+          badge.title = `서브아이템 ${subCount}개`;
+          td.append(badge);
+        }
+      } else {
+        td.textContent = displayCellText(column.key, item[column.key]);
+      }
+      if (column.key === "status") statusLabel = td.textContent;
       row.append(td);
     }
     if (mode === "view") {
@@ -403,6 +545,25 @@
       td.append(wrap);
       row.append(td);
     }
+
+    // 행 선택: 행을 클릭하면 간트 차트 생성기에 세팅됩니다(tm:row-select 이벤트).
+    // 버튼/체크박스 등 컨트롤 클릭은 선택으로 보지 않습니다.
+    row.classList.toggle("tm-row-selected", item.row_id === selectedRowId);
+    row.addEventListener("click", (event) => {
+      if (event.target.closest("button, input, a, label, select")) return;
+      if (selectedRowId === item.row_id) return;
+      const prevSelected = selectedRowId;
+      selectedRowId = item.row_id;
+      // 차트 생성기가 선택 변경을 거절하면(미저장 변경 확인 취소) 이전 선택으로 복귀합니다.
+      const accepted = document.dispatchEvent(
+        new CustomEvent("tm:row-select", { detail: { item, statusLabel } }),
+      );
+      if (!accepted) {
+        selectedRowId = prevSelected;
+        return;
+      }
+      render(); // 선택 하이라이트를 반영해 표를 다시 그립니다.
+    });
     return row;
   }
 
@@ -437,6 +598,12 @@
     try {
       const data = await window.requestJson(`${API_BASE}/list`);
       items = data.items || [];
+      // 선택된 행이 목록에서 사라졌으면(삭제 등) 선택을 해제하고
+      // 간트 차트 생성기에도 이를 알립니다.
+      if (selectedRowId !== null && !items.some((row) => row.row_id === selectedRowId)) {
+        selectedRowId = null;
+        document.dispatchEvent(new CustomEvent("tm:row-select", { detail: null }));
+      }
     } catch (error) {
       items = [];
       setMessage(`과제 목록을 불러오지 못했습니다: ${error.message}`, true);
@@ -445,113 +612,757 @@
   }
 
   // ---------- 모달 폼 ----------
-  function buildFormFields() {
-    formFields.replaceChildren();
-    for (const group of FORM_GROUPS) {
-      const section = document.createElement("fieldset");
-      section.className = "tm-form-group";
-      const legend = document.createElement("legend");
-      legend.textContent = group.title;
-      section.append(legend);
+  // 옵션을 가진 select를 만들고 "- 선택-" 자리표시자를 포함해 옵션을 채웁니다.
+  function makeEmptySelect() {
+    const select = document.createElement("select");
+    const empty = document.createElement("option");
+    empty.value = "";
+    empty.textContent = "- 선택 -";
+    select.append(empty);
+    return select;
+  }
 
-      const grid = document.createElement("div");
-      grid.className = "tm-form-grid";
-      for (const field of group.fields) {
-        const wrapper = document.createElement("label");
-        wrapper.className = "tm-form-field";
-        if (field.type === "textarea") {
-          wrapper.classList.add("tm-form-field-wide");
-        }
-        const caption = document.createElement("span");
-        caption.textContent = field.label;
-        if (field.required) {
-          const requiredMark = document.createElement("em");
-          requiredMark.className = "tm-required";
-          requiredMark.textContent = " *";
-          caption.append(requiredMark);
-        }
-        wrapper.append(caption);
+  // emptyLabel: 첫 번째 자리표시자 문구(기본 "- 선택-", 툴바 셀렉터는 "전체" 문구 사용)
+  function fillSelectOptions(select, options, selectedValue, emptyLabel = "- 선택 -") {
+    if (!select) return;
+    const empty = document.createElement("option");
+    empty.value = "";
+    empty.textContent = emptyLabel;
+    select.replaceChildren(empty);
+    for (const option of options || []) {
+      const optionEl = document.createElement("option");
+      optionEl.value = option.value;
+      optionEl.textContent = option.label;
+      select.append(optionEl);
+    }
+    if (selectedValue !== undefined) select.value = selectedValue;
+  }
 
-        let input;
-        if (field.type === "textarea") {
-          input = document.createElement("textarea");
-          input.rows = 3;
-        } else if (field.type === "select") {
-          input = document.createElement("select");
-          const empty = document.createElement("option");
-          empty.value = "";
-          empty.textContent = "- 선택 -";
-          input.append(empty);
-          for (const option of field.options || []) {
-            const optionEl = document.createElement("option");
-            optionEl.value = option;
-            optionEl.textContent = option;
-            input.append(optionEl);
-          }
-        } else {
-          input = document.createElement("input");
-          input.type = field.type || "text";
-          if (field.placeholder) input.placeholder = field.placeholder;
-          if (field.min !== undefined) input.min = String(field.min);
-          if (field.max !== undefined) input.max = String(field.max);
-          if (field.datalist) input.setAttribute("list", field.datalist);
-        }
-        input.id = `tm-field-${field.key}`;
-        input.dataset.fieldKey = field.key;
-        if (field.required) input.required = true;
-        wrapper.append(input);
-        grid.append(wrapper);
-      }
-      section.append(grid);
-      formFields.append(section);
+  // 라인 위젯 연동: 라인이 바뀌면 해당 라인의 분임조만 옵션으로 바꾸고 선택은 해제합니다.
+  function fillSdwtOptions(line, selectedValue) {
+    const select = document.getElementById("tm-field-sdwt");
+    if (!select || !modalMeta) return;
+    const values = line ? (modalMeta.sdwt_by_line[line] || []) : (modalMeta.sdwts || []);
+    fillSelectOptions(
+      select,
+      values.map((value) => ({ value, label: value })),
+      selectedValue,
+    );
+  }
+
+  // 툴바 라인/분임조 셀렉터: 모달과 같은 옵션 데이터를 사용합니다.
+  // (부서/개인 화면 동일 구성 — 요소가 없으면 아무 일도 하지 않습니다)
+  function fillToolbarLineOptions() {
+    if (!lineFilterSelect || !modalMeta) return;
+    fillSelectOptions(
+      lineFilterSelect,
+      (modalMeta.lines || []).map((value) => ({ value, label: value })),
+      filterLine,
+      "라인 전체",
+    );
+  }
+
+  // 라인 선택에 맞춰 분임조 옵션을 좁힙니다(라인 미선택 시 전체 분임조).
+  function fillToolbarSdwtOptions() {
+    if (!sdwtFilterSelect || !modalMeta) return;
+    const values = filterLine
+      ? (modalMeta.sdwt_by_line[filterLine] || [])
+      : (modalMeta.sdwts || []);
+    fillSelectOptions(
+      sdwtFilterSelect,
+      values.map((value) => ({ value, label: value })),
+      filterSdwt,
+      "분임조 전체",
+    );
+  }
+
+  function fillToolbarOrgOptions() {
+    fillToolbarLineOptions();
+    fillToolbarSdwtOptions();
+  }
+
+  // 페이지 첫 진입 시 접속자 소속 라인/분임조를 툴바 필터 기본값으로 적용합니다.
+  // (모달 옵션 로드가 끝난 뒤 1회만 실행되고, 이후에는 사용자가 자유롭게 변경)
+  let toolbarOrgApplied = false;
+
+  function applyToolbarOrgDefaults() {
+    if (!lineFilterSelect || !sdwtFilterSelect || !modalMeta || toolbarOrgApplied) return;
+    toolbarOrgApplied = true;
+    const defaults = modalMeta.defaults || {};
+    // 옵션 목록에 실제로 존재하는 값만 필터로 지정합니다.
+    if (defaults.line && (modalMeta.lines || []).includes(defaults.line)) {
+      filterLine = defaults.line;
+    }
+    const sdwtValues = filterLine
+      ? (modalMeta.sdwt_by_line[filterLine] || [])
+      : (modalMeta.sdwts || []);
+    if (defaults.sdwt && sdwtValues.includes(defaults.sdwt)) {
+      filterSdwt = defaults.sdwt;
+    }
+    fillToolbarOrgOptions();
+    currentPage = 1;
+    render();
+  }
+
+  // 효과파악 소분류 옵션: effTree 조합에서 유니크 소분류 값만 뽑습니다.
+  // 값의 앞뒤 공백을 제거합니다: 시드 정의에 공백이 섞인 값이 있어 저장값
+  // (서버에서 strip됨)과 정확히 일치하지 않아 수정 모달에서 체크가
+  // 보이지 않는 문제를 방지합니다. (공백 제거 후 중복도 함께 제거)
+  function effAllLevel3Values() {
+    const out = [];
+    for (const combo of effTree) {
+      const value = String(combo.eff_level3 ?? "").trim();
+      if (!value || out.some((option) => option.value === value)) continue;
+      out.push({ value, label: value });
+    }
+    return out;
+  }
+
+  // ---------- 라디오/체크박스 위젯 ----------
+  // 세로 라디오 목록: 옵션은 applyModalMeta에서 나중 채웁니다.
+  function buildRadioGroupField(key, wrapper) {
+    const group = document.createElement("div");
+    group.className = "tm-radio-group";
+    group.id = `tm-field-${key}`;
+    group.dataset.fieldKey = key;
+    wrapper.append(group);
+  }
+
+  function fillRadioGroup(container, options, checkedValue) {
+    if (!container) return;
+    container.replaceChildren();
+    for (const option of options || []) {
+      const item = document.createElement("span");
+      item.className = "tm-radio-item";
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = container.id; // 같은 그룹은 같은 name을 씁니다.
+      input.value = option.value;
+      input.checked =
+        checkedValue !== undefined && String(checkedValue) === String(option.value);
+      // 라벨 텍스트 클릭으로도 선택하게 합니다(input change 이벤트로 위임).
+      item.addEventListener("click", (event) => {
+        if (event.target === input) return;
+        if (input.checked) return;
+        input.checked = true;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      item.append(input, document.createTextNode(` ${option.label}`));
+      container.append(item);
     }
   }
 
-  function fillForm(row) {
-    for (const group of FORM_GROUPS) {
-      for (const field of group.fields) {
-        const input = document.getElementById(`tm-field-${field.key}`);
-        if (!input) continue;
-        if (row) {
-          input.value = row[field.key] ?? "";
-        } else {
-          input.value = "";
+  // 사용도구: 옵션 라디오(기타 포함) + 아래쪽 자유 입력창을 함께 둡니다.
+  // 입력창은 항상 표시되되, 평시에는 disabled였다가 "기타"가 선택되면 enabled됩니다.
+  function buildUseToolField(wrapper) {
+    wrapper.classList.add("tm-use-tool");
+    const group = document.createElement("div");
+    group.className = "tm-radio-group";
+    group.id = "tm-field-use_tool";
+    group.dataset.fieldKey = "use_tool";
+    group.addEventListener("change", syncUseToolInput);
+    const text = document.createElement("input");
+    text.type = "text";
+    text.id = "tm-field-use_tool-text";
+    text.className = "tm-use-tool-input";
+    text.placeholder = "";
+    text.disabled = true;
+    wrapper.append(group, text);
+  }
+
+  // 사용도구 입력창 활성 상태 동기화: "기타" 라디오가 체크될 때만 활성
+  function syncUseToolInput() {
+    const group = document.getElementById("tm-field-use_tool");
+    const text = document.getElementById("tm-field-use_tool-text");
+    if (!group || !text) return;
+    const checked = group.querySelector('input[type="radio"]:checked');
+    const enabled = !!checked && checked.value === "etc";
+    text.disabled = !enabled;
+    if (!enabled) text.value = "";
+  }
+
+  // 사용도구 옵션: 라디오(기타 포함)를 다시 만들고 입력창 상태를 맞춥니다.
+  function fillUseToolRadios(options) {
+    fillRadioGroup(document.getElementById("tm-field-use_tool"), options);
+    syncUseToolInput();
+  }
+
+  // 사용도구 저장값 읽기: 옵션 라디오 값, "기타"이면 자유 입력 텍스트
+  function readUseToolValue() {
+    const group = document.getElementById("tm-field-use_tool");
+    const checked = group ? group.querySelector('input[type="radio"]:checked') : null;
+    if (!checked) return "";
+    if (checked.value !== "etc") return checked.value;
+    const text = document.getElementById("tm-field-use_tool-text");
+    return text ? String(text.value ?? "").trim() : "";
+  }
+
+  // 효과파악 선택: 고정 크기 상자 안에 소분류 체크박스(단일 선택, 오버플로 스크롤)
+  function buildEffBoxField(wrapper) {
+    const box = document.createElement("div");
+    box.className = "tm-eff-box";
+    box.id = "tm-field-eff_level3";
+    box.dataset.fieldKey = "eff_level3";
+    // 단일 선택: 하나를 체크하면 나머지는 체크 해제되고,
+    // 체크된 것을 다시 클릭하면 선택이 해제됩니다(빈 선택 허용).
+    box.addEventListener("change", (event) => {
+      const target = event.target;
+      if (!target.matches('input[type="checkbox"]')) return;
+      if (target.checked) {
+        for (const other of box.querySelectorAll('input[type="checkbox"]')) {
+          if (other !== target) other.checked = false;
         }
       }
+      syncEffPath(); // 체크/해제 모두 라벨 오른쪽 경로 갱신
+    });
+    wrapper.append(box);
+  }
+
+  // 효과파악 라벨 오른쪽: 선택된 소분류의 경로를 "level1 > level2 > level3"로 표시.
+  // 선택이 없으면 공백. 조합 표에서 못 찾으면 소분류 값만 표시합니다.
+  function syncEffPath() {
+    const box = document.getElementById("tm-field-eff_level3");
+    const path = document.getElementById("tm-eff-path");
+    if (!box || !path) return;
+    const checked = box.querySelector('input[type="checkbox"]:checked');
+    if (!checked) {
+      path.textContent = "";
+      return;
     }
+    const value = String(checked.value).trim();
+    const combo = effTree.find(
+      (item) => String(item.eff_level3 ?? "").trim() === value,
+    );
+    path.textContent = combo
+      ? `${combo.eff_level1} > ${combo.eff_level2} > ${combo.eff_level3}`
+      : value;
+  }
+
+  // 효과파악 선택 상자를 트리의 유니크 소분류 값으로 만들고 저장값을 체크합니다.
+  function fillEffBox(checkedValue) {
+    const box = document.getElementById("tm-field-eff_level3");
+    if (!box) return;
+    box.replaceChildren();
+    const values = effAllLevel3Values();
+    if (values.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "tm-picker-empty";
+      empty.textContent = "효과파악 항목이 없습니다.";
+      box.append(empty);
+      return;
+    }
+    for (const item of values) {
+      const label = document.createElement("span");
+      label.className = "tm-eff-item";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = item.value;
+      // 저장값(서버 strip 후)과 옵션값의 공백 차이를 고려해
+      // 앞뒤 공백을 제거한 뒤 비교합니다.
+      input.checked =
+        String(item.value).trim() === String(checkedValue ?? "").trim();
+      // 라벨 텍스트 클릭으로도 체크 토글(input change 이벤트로 위임)
+      label.addEventListener("click", (event) => {
+        if (event.target === input) return;
+        input.checked = !input.checked;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      label.append(input, document.createTextNode(` ${item.label}`));
+      box.append(label);
+    }
+  }
+
+  // 공동작업자 복수 선택 히든 패널: 제목 행과 설명 행 사이에 두고,
+  // 입력창 클릭으로 열고 외부 클릭으로 닫습니다(.tm-picker-open 클래스로 CSS 트랜지션).
+  function buildCoworkerPanel() {
+    const panel = document.createElement("div");
+    panel.id = "tm-coworker-picker";
+    panel.className = "tm-picker"; // 기본은 닫힘 상태
+    return panel;
+  }
+
+  function renderCoworkerOptions() {
+    const panel = document.getElementById("tm-coworker-picker");
+    if (!panel || !modalMeta) return;
+    panel.replaceChildren();
+    const coworkers = modalMeta.coworkers || [];
+    if (coworkers.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "tm-picker-empty";
+      empty.textContent = "동일 분임조 사용자가 없습니다.";
+      panel.append(empty);
+      return;
+    }
+    for (const coworker of coworkers) {
+      const row = document.createElement("span");
+      row.className = "tm-picker-item";
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.value = coworker.id;
+      box.checked = coworkerIds.includes(coworker.id);
+      const apply = () => {
+        if (box.checked) {
+          if (!coworkerIds.includes(coworker.id)) coworkerIds.push(coworker.id);
+        } else {
+          coworkerIds = coworkerIds.filter((id) => id !== coworker.id);
+        }
+        syncCoworkerDisplay();
+      };
+      box.addEventListener("change", apply);
+      row.addEventListener("click", (event) => {
+        if (event.target === box) return; // 체크박스 클릭은 change 이벤트로 처리
+        box.checked = !box.checked;
+        apply();
+      });
+      row.append(box, document.createTextNode(` ${coworker.name || coworker.id}`));
+      panel.append(row);
+    }
+  }
+
+  function toggleCoworkerPanel() {
+    const panel = document.getElementById("tm-coworker-picker");
+    if (!panel) return;
+    const opening = !panel.classList.contains("tm-picker-open");
+    // 열기 전에 내용을 채웁니다: 나타나는 애니메이션 중에도 내용이 보이도록.
+    if (opening) renderCoworkerOptions();
+    panel.classList.toggle("tm-picker-open", opening);
+  }
+
+  // 공동작업자 표시: 3명 이하이면 전부 나열하고, 3명 초과 시 "첫 이름외 x명"으로
+  // 축약합니다(x = 나머지 인원 수, 예: 5명 선택 시 "한국외 4명").
+  // 저장값은 전체 id 목록 그대로이며, tip은 표 풍선(title)용 전체 이름 목록입니다.
+  const COWORKER_DISPLAY_MAX = 3; // 입력창에 나열할 이름 최대 개수
+  function formatCoworkerNames(allNames) {
+    if (allNames.length <= COWORKER_DISPLAY_MAX) {
+      return { text: allNames.join(", "), tip: "" };
+    }
+    return {
+      text: `${allNames[0]}외 ${allNames.length - 1}명`,
+      tip: allNames.join(", "),
+    };
+  }
+  function syncCoworkerDisplay() {
+    const input = document.getElementById("tm-field-co-worker");
+    if (!input) return;
+    const names = (modalMeta && modalMeta.names) || {};
+    const allNames = coworkerIds.map((id) => names[id] || id);
+    input.value = formatCoworkerNames(allNames).text;
+  }
+
+  // 코드 저장 컬럼(우선순위/상태/사용도구 등)은 한글 라벨로 표시합니다.
+  function displayCellText(key, value) {
+    if (value === null || value === undefined || value === "") return "-";
+    const map = labelMaps[key];
+    if (map && map[value]) return map[value];
+    return String(value);
+  }
+
+  // 필드별 부가 이벤트: 라인->분임조 옵션, 년도->과제번호.
+  function wireFieldEvents(key, input) {
+    if (key === "line") {
+      input.addEventListener("change", () => fillSdwtOptions(input.value, ""));
+    } else if (key === "year") {
+      input.addEventListener("change", () => {
+        if (editingRowId === null) refreshTaskNo();
+      });
+    }
+  }
+
+  // 라벨 위 + 입력창 아래 한 필드(레이블) 요소를 만들어 반환합니다.
+  // widthClass가 있으면 레이아웃 폭 클래스, textareaClass는 축소 높이 텍스트영역에 붙입니다.
+  function buildField(key, widthClass, textareaClass) {
+    const field = FORM_FIELDS[key];
+    // 라디오/사용도구/효과파악 위젯은 래퍼를 label이 아닌 div로 만들어,
+    // 캡션이나 상자 배경 클릭이 첫 번째 라디오/체크박스로 전달되지 않게 합니다.
+    const wrapper = document.createElement(
+      field.widget === "radio" ||
+        field.widget === "usetool" ||
+        field.widget === "effbox"
+        ? "div"
+        : "label",
+    );
+    // 래퍼 전용 커스텀 클래스 .tm-fw-<key>: 컨트롤 폭은 CSS 전용 블록에서 조정
+    wrapper.className = `${
+      widthClass ? `tm-form-field ${widthClass}` : "tm-form-field"
+    } tm-fw-${key}`;
+    const caption = document.createElement("span");
+    caption.textContent = field.label;
+    if (field.required) {
+      const requiredMark = document.createElement("em");
+      requiredMark.className = "tm-required";
+      requiredMark.textContent = " *";
+      caption.append(requiredMark);
+    }
+    if (field.widget === "effbox") {
+      // 효과파악 라벨 행: 라벨(좌) + 선택 경로 level1>level2>level3(우측 정렬, 회색)
+      const head = document.createElement("div");
+      head.className = "tm-eff-head";
+      head.append(caption);
+      const path = document.createElement("span");
+      path.className = "tm-eff-path";
+      path.id = "tm-eff-path";
+      head.append(path);
+      wrapper.append(head);
+    } else {
+      wrapper.append(caption);
+    }
+
+    let input;
+    if (field.type === "textarea") {
+      input = document.createElement("textarea");
+      input.rows = 2;
+      if (textareaClass) input.classList.add(textareaClass);
+    } else if (field.widget === "usetool") {
+      buildUseToolField(wrapper);
+      return wrapper;
+    } else if (field.widget === "radio") {
+      buildRadioGroupField(key, wrapper);
+      return wrapper;
+    } else if (field.widget === "effbox") {
+      buildEffBoxField(wrapper);
+      return wrapper;
+    } else if (field.widget === "owner") {
+      input = document.createElement("input");
+      input.type = "text";
+      input.disabled = true;
+    } else if (field.widget === "coworker") {
+      input = document.createElement("input");
+      input.type = "text";
+      input.readOnly = true;
+      // placeholder 없이: 입력창 클릭으로 패널을 엽니다.
+      input.addEventListener("click", toggleCoworkerPanel);
+      // 입력창과 패널 밖을 클릭하면 패널을 닫습니다.
+      document.addEventListener("click", (event) => {
+        const panel = document.getElementById("tm-coworker-picker");
+        if (!panel || !panel.classList.contains("tm-picker-open")) return;
+        if (input.contains(event.target) || panel.contains(event.target)) return;
+        panel.classList.remove("tm-picker-open");
+      });
+    } else if (field.widget === "select") {
+      input = makeEmptySelect();
+    } else {
+      input = document.createElement("input");
+      input.type = field.type || "text";
+      if (field.placeholder) input.placeholder = field.placeholder;
+      if (field.disabled) input.disabled = true;
+      if (field.readonly) input.readOnly = true;
+      // 자동 생성되는 과제번호는 길이가 길어 글꼴을 줄여 잘림을 막습니다.
+      if (field.readonly) input.classList.add("tm-long-readonly");
+    }
+    input.id = `tm-field-${key}`;
+    input.dataset.fieldKey = key;
+    // 입력부 전용 커스텀 클래스 .tm-f-<key>: 내부 스타일(패딩/글꼴/테두리)은 CSS 전용 블록에서 조정
+    input.classList.add(`tm-f-${key}`);
+    if (field.required) input.required = true;
+    wrapper.append(input);
+    wireFieldEvents(key, input);
+    return wrapper;
+  }
+
+  function buildSpacer(direction) {
+    const spacer = document.createElement("div");
+    spacer.className = direction === "v" ? "tm-spacer-v" : "tm-spacer-h";
+    return spacer;
+  }
+
+  // 모달 폼 레이아웃:
+  //  1행  라인/분임조/계획년도/생성일자 (좌) + 과제번호 (우)
+  //  2행  과제 제목(전폭) + 과제 담당자/공동 작업자 (우)
+  //  (2행과 3행 사이에 공동작업자 선택 히든 박스)
+  //  3행  상단: 과제설명/문제점확인, 해결방법(아이디어) 텍스트영역 가로 배치
+  //       하단: 우선순위/과제상태/사용도구 라디오 목록 + 효과파악 선택 상자 가로 배치
+  //       (두 행의 그룹 간 간격은 tm-ta-row/tm-code-row 클래스로 각각 조정)
+  function buildFormFields() {
+    formFields.replaceChildren();
+
+    const fieldset = document.createElement("fieldset");
+    fieldset.className = "tm-form-group";
+
+    // ---- 1행 ----
+    const row1 = document.createElement("div");
+    row1.className = "tm-row tm-row-between tm-mb";
+    const row1Left = document.createElement("div");
+    row1Left.className = "tm-inline-group";
+    for (const [key, width] of [
+      ["line", ""],
+      ["sdwt", ""],
+      ["year", ""],
+      ["cre_date", ""],
+    ]) {
+      row1Left.append(buildField(key, width));
+    }
+    const row1Right = document.createElement("div");
+    row1Right.className = "tm-inline-group";
+    // 자동 생성 과제번호(년+월일+id+일련 3자리)가 잘리지 않도록 넉넉한 폭
+    row1Right.append(buildField("task_no", ""));
+    row1.append(row1Left, row1Right);
+    fieldset.append(row1);
+
+    // ---- 2행 ----
+    const row2 = document.createElement("div");
+    row2.className = "tm-row tm-row-between tm-mb";
+    const subjectWrap = document.createElement("div");
+    subjectWrap.className = "tm-grow";
+    subjectWrap.append(buildField("subject", "tm-w100p"));
+    const row2Right = document.createElement("div");
+    row2Right.className = "tm-inline-group";
+    row2Right.append(buildField("owner", ""), buildField("co-worker", ""));
+    row2.append(subjectWrap, buildSpacer("h"), row2Right);
+    fieldset.append(row2);
+
+    // 공동작업자 선택 히든 박스: 제목 행과 설명 행 사이에 배치
+    fieldset.append(buildCoworkerPanel());
+
+    fieldset.append(buildSpacer("v"));
+
+    // ---- 3행 ----
+    const taRow = document.createElement("div");
+    taRow.className = "tm-row tm-row-start tm-mb tm-ta-row";
+    for (const key of ["error_define", "howto"]) {
+      taRow.append(buildField(key, "tm-grow", "tm-ta-sm"));
+    }
+
+    const codeRow = document.createElement("div");
+    codeRow.className = "tm-row tm-row-start tm-code-row";
+    for (const key of ["priority", "status", "use_tool"]) {
+      codeRow.append(buildField(key, ""));
+    }
+    // 사용도구와 효과파악 선택 사이 간격 조절용 spacer(tm-code-spacer 폭은 별도 조정)
+    const codeSpacer = document.createElement("div");
+    codeSpacer.className = "tm-code-spacer";
+    codeRow.append(codeSpacer, buildField("eff_level3", "tm-eff-col"));
+
+    fieldset.append(taRow, codeRow);
+
+    formFields.append(fieldset);
+  }
+
+  function fillForm(row) {
+    // 모달을 열 때 공동작업자 패널은 항상 닫힌 상태로 시작합니다.
+    const coworkerPanel = document.getElementById("tm-coworker-picker");
+    if (coworkerPanel) coworkerPanel.classList.remove("tm-picker-open");
+
+    // 특수 위젯이 아닌 필드는 값만 채웁니다.
+    for (const key of Object.keys(FORM_FIELDS)) {
+      if (SPECIAL_FIELD_KEYS.has(key)) continue;
+      const input = document.getElementById(`tm-field-${key}`);
+      if (!input) continue;
+      input.value = row ? (row[key] ?? "") : "";
+    }
+
+    // 라인/분임조: 옵션을 채우고 기본 선택을 반영합니다.
+    //  - 추가 모드: 사용자 소속 라인/분임조를 기본 선택
+    //  - 수정 모드: 저장된 라인에 해당하는 분임조만 옵션으로 보여주고 저장값 선택
+    const lineSelect = document.getElementById("tm-field-line");
+    if (modalMeta) {
+      const defaults = modalMeta.defaults || {};
+      if (row) {
+        fillSdwtOptions(row.line || "", row.sdwt || "");
+      } else {
+        fillSdwtOptions("", "");
+      }
+      if (lineSelect) lineSelect.value = row ? (row.line || "") : (defaults.line || "");
+      const sdwtSelect = document.getElementById("tm-field-sdwt");
+      if (sdwtSelect) sdwtSelect.value = row ? (row.sdwt || "") : (defaults.sdwt || "");
+    }
+
+    // 과제주인: 화면에는 이름, 저장에는 id
+    ownerValue = (row ? String(row.owner || "") : "") || userId;
+    const names = (modalMeta && modalMeta.names) || {};
+    const ownerInput = document.getElementById("tm-field-owner");
+    if (ownerInput) ownerInput.value = names[ownerValue] || ownerValue;
+
+    // 공동작업자: 화면에는 이름, 저장에는 id 목록
+    coworkerIds = row
+      ? String(row["co-worker"] || "")
+          .split(",")
+          .map((part) => part.trim())
+          .filter(Boolean)
+      : [];
+    syncCoworkerDisplay();
+
+    // 우선순위/과제상태: 저장값에 해당하는 라디오를 체크합니다.
+    // 추가 모드에서는 과제상태가 "시작전"(ready)으로 기본 선택됩니다.
+    for (const key of ["priority", "status"]) {
+      const group = document.getElementById(`tm-field-${key}`);
+      if (!group) continue;
+      let checked = row ? String(row[key] ?? "") : "";
+      if (!row && FORM_FIELDS[key].default) checked = FORM_FIELDS[key].default;
+      for (const radio of group.querySelectorAll('input[type="radio"]')) {
+        radio.checked = radio.value === checked;
+      }
+    }
+
+    // 사용도구: 저장값이 옵션이면 해당 라디오,
+    // 옵션 외 자유 기록이면 "기타" 라디오 + 입력창에 텍스트를 보여줍니다.
+    const toolValue = row ? String(row.use_tool ?? "") : "";
+    const toolGroup = document.getElementById("tm-field-use_tool");
+    if (toolGroup) {
+      const radios = [...toolGroup.querySelectorAll('input[type="radio"]')];
+      let target = toolValue;
+      if (toolValue && !radios.some((radio) => radio.value === toolValue)) {
+        target = "etc";
+        const toolText = document.getElementById("tm-field-use_tool-text");
+        if (toolText) toolText.value = toolValue;
+      }
+      for (const radio of radios) radio.checked = radio.value === target;
+      syncUseToolInput();
+    }
+
+    fillEffBox(row ? String(row.eff_level3 ?? "") : "");
+    syncEffPath(); // 수정 모드: 저장값에 해당하는 경로도 라벨 오른쪽에 표시
+
     if (!row) {
-      // 추가 모드 기본값: 작성일을 오늘로, 과제주인을 로그인 사용자로
+      // 추가 모드 기본값: 생성일자는 오늘(비활성), 계획년도는 목표년도 입력값(없으면 올해)
+      // toISOString은 UTC 기준이라 자정 무렵 날짜가 어긋날 수 있어 로컬 날짜를 씁니다.
       const today = new Date();
-      const iso = today.toISOString().slice(0, 10);
+      const iso = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0"),
+      ].join("-");
       const creDate = document.getElementById("tm-field-cre_date");
       const year = document.getElementById("tm-field-year");
-      const owner = document.getElementById("tm-field-owner");
       if (creDate && !creDate.value) creDate.value = iso;
-      if (year && !year.value) year.value = String(today.getFullYear());
-      if (owner && !owner.value && userId) owner.value = userId;
+      // 조회모드 바에 세팅한 목표년도 값이 있으면 계획년도 기본값으로 사용합니다.
+      const goalYear = goalYearInput ? String(goalYearInput.value ?? "").trim() : "";
+      if (year && !year.value) year.value = goalYear || String(today.getFullYear());
     }
   }
 
   function collectFormValues() {
     const values = {};
-    for (const group of FORM_GROUPS) {
-      for (const field of group.fields) {
-        const input = document.getElementById(`tm-field-${field.key}`);
-        if (!input) continue;
-        values[field.key] = String(input.value ?? "").trim();
+    for (const key of Object.keys(FORM_FIELDS)) {
+      if (key === "owner") {
+        values.owner = ownerValue;
+        continue;
       }
+      if (key === "co-worker") {
+        values[key] = coworkerIds.join(",");
+        continue;
+      }
+      if (key === "use_tool") {
+        values[key] = readUseToolValue();
+        continue;
+      }
+      if (key === "priority" || key === "status") {
+        const group = document.getElementById(`tm-field-${key}`);
+        const checked = group
+          ? group.querySelector('input[type="radio"]:checked')
+          : null;
+        values[key] = checked ? String(checked.value) : "";
+        continue;
+      }
+      if (key === "eff_level3") {
+        const box = document.getElementById("tm-field-eff_level3");
+        const checked = box
+          ? box.querySelector('input[type="checkbox"]:checked')
+          : null;
+        const value3 = checked ? String(checked.value).trim() : "";
+        values[key] = value3;
+        // 저장 시 선택된 소분류에 해당하는 대/중분류도 함께 조회해 저장합니다.
+        // 소분류 선택이 없으면 세 항목 모두 빈 값으로 저장됩니다.
+        const combo = value3
+          ? effTree.find((item) => String(item.eff_level3 ?? "").trim() === value3)
+          : null;
+        values.eff_level1 = combo ? String(combo.eff_level1 ?? "") : "";
+        values.eff_level2 = combo ? String(combo.eff_level2 ?? "") : "";
+        continue;
+      }
+      const input = document.getElementById(`tm-field-${key}`);
+      if (!input) continue;
+      values[key] = String(input.value ?? "").trim();
     }
     return values;
   }
 
-  function openFormModal(row) {
+  // 모달 옵션 데이터(modal_options + 효과파악 목록)는 한 번만 받아 캐싱합니다.
+  function ensureModalData() {
+    if (!modalMetaPromise) {
+      modalMetaPromise = window.requestJson(`${API_BASE}/modal_options`)
+        .then((data) => {
+          modalMeta = data;
+        })
+        .catch((error) => {
+          modalMetaPromise = null; // 실패 시 다음에 열 때 다시 시도합니다.
+          throw error;
+        });
+    }
+    if (!effTreePromise) {
+      effTreePromise = window.requestJson("/task_manager/api/eff_levels")
+        .then((data) => {
+          effTree = data.options || [];
+        })
+        .catch((error) => {
+          effTreePromise = null;
+          throw error;
+        });
+    }
+    return Promise.all([modalMetaPromise, effTreePromise]);
+  }
+
+  // modalMeta를 폼 옵션과 코드->라벨 표시 매핑에 반영합니다.
+  function applyModalMeta() {
+    if (!modalMeta) return;
+    const toOptions = (values) =>
+      (values || []).map((value) => ({ value, label: value }));
+    fillSelectOptions(
+      document.getElementById("tm-field-line"),
+      toOptions(modalMeta.lines),
+    );
+    for (const key of ["priority", "status"]) {
+      const optionsKey = FORM_FIELDS[key].optionsKey;
+      fillRadioGroup(
+        document.getElementById(`tm-field-${key}`),
+        (modalMeta.options || {})[optionsKey] || [],
+      );
+    }
+    fillUseToolRadios((modalMeta.options || {}).use_tool || []);
+    labelMaps = {};
+    for (const [key, options] of Object.entries(modalMeta.options || {})) {
+      const map = {};
+      for (const option of options) map[option.value] = option.label;
+      labelMaps[key] = map;
+    }
+    render();
+  }
+
+  // 과제번호 계산: 계획년도+생성일자+과제담당자id+일련번호3자리
+  async function refreshTaskNo() {
+    const input = document.getElementById("tm-field-task_no");
+    const yearInput = document.getElementById("tm-field-year");
+    if (!input || !yearInput) return;
+    const year = yearInput.value || "";
+    try {
+      const data = await window.requestJson(
+        `${API_BASE}/next_task_no?year=${encodeURIComponent(year)}`,
+      );
+      if (yearInput.value !== year) return; // 그 사이 년도가 바뀌면 무시합니다.
+      input.value = data.task_no || "";
+    } catch (error) {
+      // 계산에 실패하면 기존 번호를 유지합니다.
+    }
+  }
+
+  async function openFormModal(row) {
+    try {
+      await ensureModalData();
+    } catch (error) {
+      window.showToast(`모달 옵션을 불러오지 못했습니다: ${error.message}`, true);
+    }
     editingRowId = row ? row.row_id : null;
     formTitle.textContent = row ? "과제 수정" : "과제 추가";
+    applyModalMeta();
+    fillToolbarOrgOptions(); // 옵션 재시도 성공 시 툴바 셀렉터도 맞춥니다.
+    applyToolbarOrgDefaults(); // 첫 진입 필터가 아직 미적용이면 접속자 소속으로 채웁니다.
     fillForm(row || null);
     clearMessage();
     formModal.showModal();
-    const firstInput = formFields.querySelector("input, select, textarea");
+    const firstInput = formFields.querySelector(
+      "input:not([disabled]), select:not([disabled]), textarea:not([disabled])",
+    );
     if (firstInput) firstInput.focus();
+    if (editingRowId === null) refreshTaskNo();
   }
 
   function closeFormModal() {
@@ -561,6 +1372,8 @@
 
   async function handleFormSubmit(event) {
     event.preventDefault();
+    // 추가 모드: 저장 직전에 현재 년도 기준 과제번호를 다시 계산합니다.
+    if (editingRowId === null) await refreshTaskNo();
     const values = collectFormValues();
     if (!values.task_no) {
       window.showToast("과제 번호는 필수 입력입니다.", true);
@@ -635,7 +1448,75 @@
     render();
   }
 
+  // ---------- 목표년도(parameters 테이블 target_year) ----------
+  const TARGET_YEAR_API = "/task_manager/api/params/target_year";
+
+  // 조회 상태의 값 표시 단원에 입력값을 반영합니다.
+  function updateGoalYearValueDisplay() {
+    if (!goalYearValue || !goalYearInput) return;
+    goalYearValue.textContent = String(goalYearInput.value ?? "").trim() || "-";
+  }
+
+  // 조회 <-> 수정 상태 전환: 수정 상태면 인풋+수정 버튼이 애니메이션으로 펼쳐집니다.
+  function setGoalYearEditing(editing) {
+    if (!goalYearGroup) return;
+    goalYearGroup.classList.toggle("editing", editing);
+  }
+
+  // 목표년도(라벨/값) 트리거: 수정 상태로 전환한 뒤 인풋으로 포커스합니다.
+  function openGoalYearEditing() {
+    setGoalYearEditing(true);
+    if (goalYearInput) goalYearInput.focus();
+  }
+
+  // 페이지 진입 시 저장된 목표년도를 입력창과 값 표시에 채웁니다.
+  async function loadTargetYear() {
+    if (!goalYearInput) return;
+    try {
+      const data = await window.requestJson(TARGET_YEAR_API);
+      const value = String(data.value ?? "").trim();
+      if (value) goalYearInput.value = value;
+      updateGoalYearValueDisplay();
+    } catch (error) {
+      // 조회 실패 시 입력창은 비워 두고, 수정/저장으로 다시 확인합니다.
+      updateGoalYearValueDisplay();
+    }
+  }
+
+  // 목표년도를 YYYY(숫자 4자리) 형식으로 검증한 뒤 서버에 저장합니다.
+  // 저장에 성공하면 값 표시를 갱신하고 인풋+수정 버튼을 애니메이션으로 접습니다.
+  async function saveTargetYear() {
+    if (!goalYearInput || !goalYearSaveButton) return;
+    const value = String(goalYearInput.value ?? "").trim();
+    if (!/^\d{4}$/.test(value)) {
+      window.showToast("목표년도는 YYYY 형식(숫자 4자리)만 저장할 수 있습니다.", true);
+      goalYearInput.focus();
+      return;
+    }
+    goalYearSaveButton.disabled = true;
+    try {
+      await window.requestJson(TARGET_YEAR_API, {
+        method: "PUT",
+        body: JSON.stringify({ value }),
+      });
+      window.showToast("목표년도를 저장했습니다.");
+      updateGoalYearValueDisplay();
+      setGoalYearEditing(false);
+      // (목표년도는 과제추가 모달 계획년도 기본값에만 쓰입니다 —
+      //  간트 차트 기준년도는 선택 과제의 task_no 앞 4자리에서 결정됩니다.)
+    } catch (error) {
+      window.showToast(error.message, true);
+    } finally {
+      goalYearSaveButton.disabled = false;
+    }
+  }
+
   // ---------- 이벤트 등록 ----------
+  // 간트 차트 생성기에서 날짜 저장 시 목록 캐시를 맞춰 갱신합니다.
+  document.addEventListener("tm:gantt-saved", () => {
+    loadItems();
+  });
+
   addButton.addEventListener("click", () => openFormModal(null));
 
   deleteButton.addEventListener("click", () => {
@@ -677,6 +1558,49 @@
     filterInput.focus();
   });
 
+  // 라인/분임조 필터 셀렉터(개인 화면에만 요소가 존재)
+  if (lineFilterSelect) {
+    lineFilterSelect.addEventListener("change", () => {
+      filterLine = lineFilterSelect.value;
+      filterSdwt = ""; // 라인이 바뀌면 분임조 선택을 해제합니다.
+      fillToolbarSdwtOptions(); // 선택된 라인의 분임조만 옵션으로 갱신
+      currentPage = 1;
+      render();
+    });
+  }
+  if (sdwtFilterSelect) {
+    sdwtFilterSelect.addEventListener("change", () => {
+      filterSdwt = sdwtFilterSelect.value;
+      currentPage = 1;
+      render();
+    });
+  }
+
+  // 목표년도(라벨/값) 클릭·Enter/Space: 수정 상태로 전환(인풋+수정 버튼 펼침)
+  for (const trigger of [goalYearLabel, goalYearValue]) {
+    if (!trigger) continue;
+    trigger.addEventListener("click", openGoalYearEditing);
+    trigger.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openGoalYearEditing();
+      }
+    });
+  }
+
+  // 목표년도 수정 버튼(저장 동작) + 입력창에서 Enter 키
+  if (goalYearSaveButton) {
+    goalYearSaveButton.addEventListener("click", saveTargetYear);
+  }
+  if (goalYearInput) {
+    goalYearInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        saveTargetYear();
+      }
+    });
+  }
+
   for (const radio of document.querySelectorAll('input[name="tm-logic"]')) {
     radio.addEventListener("change", () => {
       if (radio.checked) {
@@ -698,43 +1622,23 @@
   pageNextButton.addEventListener("click", () => goToPage(currentPage + 1));
   pageLastButton.addEventListener("click", () => goToPage(getTotalPages()));
 
-  // 효과파악 대/중/소분류 자동완성 후보를 서버에서 불러옵니다.
-  async function loadEffLevelOptions() {
-    try {
-      const data = await window.requestJson("/task_manager/api/eff_levels");
-      const options = data.options || [];
-      const buckets = { "tm-eff1": new Set(), "tm-eff2": new Set(), "tm-eff3": new Set() };
-      for (const option of options) {
-        if (option.eff_level1) buckets["tm-eff1"].add(option.eff_level1);
-        if (option.eff_level2) buckets["tm-eff2"].add(option.eff_level2);
-        if (option.eff_level3) buckets["tm-eff3"].add(option.eff_level3);
-      }
-      for (const [id, values] of Object.entries(buckets)) {
-        let list = document.getElementById(id);
-        if (!list) {
-          list = document.createElement("datalist");
-          list.id = id;
-          document.body.append(list);
-        }
-        list.replaceChildren();
-        for (const value of values) {
-          const optionEl = document.createElement("option");
-          optionEl.value = value;
-          list.append(optionEl);
-        }
-      }
-    } catch (error) {
-      // 자동완성 실패는 화면 동작에 영향을 주지 않습니다.
-    }
-  }
-
   // ---------- 초기화 ----------
   function init() {
     buildFormFields();
     renderFieldOptions();
     setMode("view");
-    loadEffLevelOptions();
     loadItems();
+    loadTargetYear();
+    // 표의 코드 컬럼을 한글 라벨로 그리기 위해 옵션을 미리 받아 둡니다.
+    ensureModalData()
+      .then(() => {
+        applyModalMeta();
+        fillToolbarOrgOptions();
+        applyToolbarOrgDefaults();
+      })
+      .catch(() => {
+        // 실패하면 모달을 열 때 다시 시도합니다.
+      });
   }
 
   init();

@@ -13,7 +13,7 @@
 5. `APP/static/js`는 API를 호출하고 받은 결과를 화면에 표시합니다.
 6. `APP/template`은 HTML 구조, `APP/static/css`는 화면 모양을 담당합니다.
 
-예를 들어 작업의 **실행** 버튼은 `scheduler_ui_page1.js` → `APP/router/scheduler_ui/router.py` → `APP/process/scedule_manager.py` 순서로 이어집니다. 라우터는 로그인과 권한을 확인하고, 스케줄 관리자는 실제 Python 파일을 실행합니다.
+예를 들어 작업의 **실행** 버튼은 `job_list.js` → `APP/router/scheduler_ui/router.py` → `APP/process/scedule_manager.py` 순서로 이어집니다. 라우터는 로그인과 권한을 확인하고, 스케줄 관리자는 실제 Python 파일을 실행합니다.
 
 ## 실행
 

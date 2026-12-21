@@ -178,7 +178,7 @@ async def files_page(request: Request):
     request.app.state.logger.session_msg(user["id"], "접속", "파일관리")
     return request.app.state.templates.TemplateResponse(
         request=request,
-        name="file_ui/page4.html",
+        name="file_ui/file_manage.html",
         context={"request": request, "user": user},
     )
 

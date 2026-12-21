@@ -1,0 +1,213 @@
+<html>
+    <head>
+        <title>Task Manager</title>
+        <style>
+            body{font-size:14px;}
+            .g10 {gap:10px;}
+            .flex-h{display:flex; flex-direction:row;}
+            .flex-hw{display:flex; flex-direction:row; justify-content:space-between;}
+            .flex-v{display:flex; flex-direction:column; }
+            .w50{width:50px !important;}
+            .w60{width:60px !important;}
+            .w110{width:110px !important;}
+            .w150{width:150px !important;}
+            .w160{width:160px !important;}
+            .w200{width:200px !important;}
+            .w300{width:300px !important;}
+            .w800{width:800px !important;}
+            .w900{width:900px !important;}
+            .w100p{width:100% !important;}
+            .spacer-h{width:20px;}
+            .spacer-v{height:20px;}
+            .h50{height:50px !important;}
+            .h100{height:100px !important;}
+            .h150{height:150px !important;}
+            .h200{height:200px !important;}
+            .h300{height:300px !important;}
+            .mb{margin-bottom:10px;}
+
+            .listbox{width:350px; height:147px; border:1px solid gray; overflow:auto;}
+            
+        </style>
+</head>
+
+    <body>
+
+        <dialog id="tm-form-modal" class="tm-modal" aria-labelledby="tm-form-title">
+            <h2 id="tm-form-title">과제 추가</h2>
+            <div id="tm-form-fields" class="tm-form-fields">
+                <fieldset class="tm-form-group w800">
+                    <legend></legend>
+
+                    <div class="flex-hw w100p mb">
+                        <div class="flex-h g10">
+                            <div class="flex-v">
+                                <div>라인</div>
+                                <div><input id="" class="w60"></div>
+                            </div>
+                            <div class="flex-v">
+                                <div>분임조</div>
+                                <div><input id="" class="w110"></div>
+                            </div>
+                            <div class="flex-v">
+                                <div>계획년도</div>
+                                <div><input id="" class="w110"></div>
+                            </div>
+                            <div class="flex-v">
+                                <div>생성일자</div>
+                                <div><input id="" class="w110"></div>
+                            </div>
+                        </div>
+                        <div class="flex-h g10">
+                            <div class="flex-v">
+                                <div>과제번호</div>
+                                <div><input id="" class="w160"></div>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <div class="flex-hw g10 w100p mb">
+                        <div class="flex-h w100p">
+                            <div class="flex-v w100p">
+                                <div>과제 제목</div>
+                                <div class="w100p"><input id="" class="w100p"></div>
+                            </div>
+                        </div>
+                        <div class="spacer-h"></div>
+                        <div class="flex-h g10">
+                            <div class="flex-v">
+                                <div>과제 담당자</div>
+                                <div><input id="" class="w110"></div>
+                            </div>
+                            <div class="flex-v">
+                                <div>공동 작업자</div>
+                                <div><input id="" class="w160"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="spacer-v"> </div>
+                    
+                    <div class="flex-hw g10 w100p">
+                        <div class="flex-v w100p">
+                            <div class="flex-v w300">
+                                <div>과제 설명</div>
+                                <div class="w100p"><textarea id="" class="w100p h50"></textarea></div>
+                            </div>
+                            <div class="flex-v w300">
+                                <div>문제 정의</div>
+                                <div class="w100p"><textarea id="" class="w100p h50"></textarea></div>
+                            </div>
+                            <div class="flex-v w300">
+                                <div>해결방법(아이디어)</div>
+                                <div class="w100p"><textarea id="" class="w100p h50"></textarea></div>
+                            </div>
+                            <div class="flex-v w300">
+                                <div>비고</div>
+                                <div class="w100p"><textarea id="" class="w100p h50"></textarea></div>
+                            </div>                                                        
+                        </div>
+
+                        <div class="flex-v w100p">
+                            <div class="flex-h g10 mb">
+                                <div class="flex-v">
+                                    <div>우선순위</div>
+                                    <div><input id="" class="w110"></div>
+                                </div>
+                                <div class="flex-v">
+                                    <div>과제상태</div>
+                                    <div><input id="" class="w110"></div>
+                                </div>
+                                <div class="flex-v">
+                                    <div>사용도구</div>
+                                    <div><input id="" class="w110"></div>
+                                </div>
+                            </div>
+                            <div class="flex-h g10">
+                                <div class="flex-v">
+                                    <div>효과파악 대분류</div>
+                                    <div><input id="" class="w110"></div>
+                                </div>
+                                <div class="flex-v">
+                                    <div>효과파악 중분류</div>
+                                    <div><input id="" class="w110"></div>
+                                </div>
+                                <div class="flex-v">
+                                    <div>효과파악 소분류</div>
+                                    <div><input id="" class="w110"></div>
+                                </div>
+
+                            </div>
+                            <div class="flex-h g10">
+                                <div class="flex-v">
+                                    <div>예상 시작일</div>
+                                    <div><input id="" type="date" class="w110"></div>
+                                </div>
+                                <div class="flex-v">
+                                    <div>예상 종료일</div>
+                                    <div><input id="" type="date" class="w110"></div>
+                                </div>
+                                <div class="flex-v">
+                            
+                                    <div class="w110"></div>
+                                </div>
+                                <div class="flex-v">
+                                    <div>단위</div>
+                                    <div><input id="" class="w110"></div>
+                                </div>
+                            </div>
+
+                            <div class="spacer-v"> </div>
+                            <div class="flex-v">
+                                <div>단계별 계획 추가</div>
+                                <div class="flex-h g10">
+                                    <div id="" class="listbox">
+                                        <div class="flex-hw"><div>No</div><div>단계제목</div><div>납기</div><div>목표</div></div>
+                                        <div class="flex-hw"><div>1월</div><div><input id="" class="w50"></div><div><input id="" type="date" class="w50"></div><div><input id="" class="w50">%</div></div>
+                                        <div class="flex-hw"><div>2월</div><div><input id="" class="w50"></div><div><input id="" type="date" class="w50"></div><div><input id="" class="w50">%</div></div>
+                                        <div class="flex-hw"><div>3월</div><div><input id="" class="w50"></div><div><input id="" type="date" class="w50"></div><div><input id="" class="w50">%</div></div>
+                                        
+                                    </div>
+                                    <div class="flex-v g10">
+                                        <div>월 
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" 
+                                                fill="currentColor" class="bi bi-toggle-on" viewBox="0 0 16 16">
+                                                <path d="M5 3a5 5 0 0 0 0 10h6a5 5 0 0 0 0-10zm6 9a4 4 0 1 1 0-8 4 4 0 0 1 0 8"/>
+                                            </svg> 
+                                            단계
+                                        </div>
+                                        <div><button>추가</button></div>
+                                        <div><button>삭제</button></div>
+                                    </div>
+                                    
+                                </div>
+                            </div>
+
+                            
+
+                        </div>
+              
+                        
+                    </div>
+
+
+
+
+
+
+                    
+                </fieldset>
+            </div>
+            <div class="tm-form-actions">
+            <button type="button" id="tm-form-cancel" class="button button-quiet">취소</button>
+            <button type="submit" id="tm-form-submit" class="button button-primary">저장</button>
+            </div>
+        </dialog>
+
+    </body>
+    <script>
+        const formModal = document.getElementById("tm-form-modal");
+        formModal.showModal();
+    </script>
+</html>

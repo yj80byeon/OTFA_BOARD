@@ -7,7 +7,7 @@
   <meta name="csrf-token" content="{{ csrf_token|default(request.session.get('csrf_token', '')) }}">
   <title>{% block title %}Python 스케줄러{% endblock %}</title>
   <script src="/static/js/sidebar-state.js"></script>
-  <link rel="stylesheet" href="/static/css/common.css">
+  <link rel="stylesheet" href="/static/css/common.css?v=2">
   <!-- 각 화면은 필요한 CSS와 JavaScript 파일을 이 자리에 추가합니다. -->
   {% block styles %}{% endblock %}
   <script src="/static/js/common.js" defer></script>

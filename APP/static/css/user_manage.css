@@ -1,4 +1,9 @@
 /* 사용자 목록과 사용자 생성 폼을 두 칸으로 나란히 배치합니다. */
+
+td{
+  padding: 2px 4px;
+}
+
 .content-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 310px;
@@ -97,6 +102,53 @@
 
 #users-table .actions-cell {
   min-width: 145px;
+}
+
+/* ---------- 사용자 목록 커스텀 스타일(한곳에서 조정) ---------- */
+/* 이름 컬럼: 폭 70px 고정 */
+.col-name {
+  min-width: 70px;
+}
+
+/* 이메일 셀: 입력란 + 오른쪽 인증 아이콘 가로 행 */
+.email-cell-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 이메일 입력란 전용 스타일: 이 블록의 값만 고쳐도 다른 입력창에 영향 없음.
+   (common.css의 .table-wrap input[type="email"]와 같은 우선순위, 더 나중에 로드되어 적용됨) */
+.table-wrap input.user-email-input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 180px;
+  min-height: 36px;
+  padding: 7px 9px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+}
+
+/* 인증 상태 아이콘: 체크(인증됨) / 대시(미등록 또는 미인증) */
+.email-badge {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.email-badge-ok {
+  background: #e8f7ef;
+  color: #18794e;
+}
+
+.email-badge-none {
+  background: #f0f1f4;
+  color: #98a2b3;
 }
 
 /* 화면이 좁으면 사용자 추가 폼을 목록 아래로 이동합니다. */

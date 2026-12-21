@@ -1,0 +1,664 @@
+/* 개인 과제 관리 화면의 간트 차트 생성기 스타일입니다.
+   참고폴더 챠트생성기.png 레이아웃을 재현했습니다.
+   - 좌측 정보열(과제 제목/상태/날짜선택) + 우측 연도 차트
+     (차트 본문(바 영역) 높이는 좌측 본문(70px)에 맞춤 — 주 눈금줄은 본문
+      높이에 포함되지 않고 그 위에 추가 그려짐. 하루 칸 폭은 2px 고정)
+   - 계획(파란색)·실행(붉은색) 파쇄 패턴 직사각형은 각 트랙(레인) 위에서
+     양쪽 원형 손잡이로 드래그하며, 왼쪽 끝으로 가면 미선택(회색) 상태입니다. */
+
+/* ---------- 표 행 선택(차트 생성기에 세팅될 행) 강조 ---------- */
+.tm-table tbody tr.tm-row-selected {
+  background: #dfeaf5;
+  /* box-shadow: inset 0 0 0 2px var(--primary); */
+}
+
+/* ---------- 패널 전체: 표 영역과 분리된 독립 패널 ---------- */
+.tm-gantt {
+  /* 차트 바(직사각형) 높이 변수: 이 한 값만 바꾸면 차트/바 높이가 함께 조정됩니다.
+     (JS(task_gantt.js)의 layout()이 이 값을 읽어 레인 배치에도 반영합니다.) */
+  --tm-g-bar-h: 20px;
+  margin-top: 16px;
+  padding: 16px 20px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.tm-gantt-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.tm-gantt-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.tm-gantt-state {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tm-gantt-actions {
+  display: flex;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+/* 본문 행: 차트 스크롤 영역 + 분리된 버튼 컬럼을 가로로 배치 */
+.tm-gantt-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* 좌우 스크롤: 차트 영역은 원래 픽셀 사이즈(하루 2px)를 유지합니다.
+   패널 너비 100%로 스트레치하지 않고, 차트 내용 너비만큼만 차지하며
+   좁은 화면에서는 가로 스크롤로 보완합니다. */
+.tm-gantt-scroll {
+  flex: 0 1 auto;
+  min-width: 0;
+  width: max-content; /* 차트 내용(좌측 정보열+차트) 픽셀 너비 그대로 */
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  /* border-radius: 8px; */
+  background: #fff;
+}
+
+/* 월 추가/삭제 버튼 컬럼: 차트와 분리되어 상하로 배치됩니다. */
+.tm-gantt-tools {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tm-g-tool-btn {
+  width: 20px;
+  height: 20px; /* 월 표시줄 높이와 맞춤 */
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #d9dde3;
+  color: #1d1d1d;
+  font-size: 15px;
+  font-weight: 200;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tm-g-tool-btn:hover {
+  background: #cfd5dd;
+}
+
+.tm-g-tool-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 직사각형(바)들이 절대 위치로 얹히는 기준면: 스크롤 내용과 같은 좌표계.
+   그리드 1행 = 좌측 정보열 + 차트, 2행 = 표 하단 행(서브아이템 진입점) */
+.tm-gantt-main {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  align-items: stretch;
+  width: max-content;
+}
+
+/* 잠금 상태(행 미선택/권한 없음): 드래그 및 입력 비활성 */
+.tm-gantt-main.tm-g-locked .tm-g-handle,
+.tm-gantt-main.tm-g-locked .tm-g-bar {
+  pointer-events: none;
+}
+
+/* ---------- 좌측 정보열 ---------- */
+.tm-gantt-left {
+  position: relative; /* 컬럼 경계 손잡이(.tm-g-grip) 배치 기준 */
+  flex: 0 0 auto;
+  background: #fff;
+}
+
+.tm-gantt-left-head,
+.tm-gantt-left-body {
+  display: grid;
+  /* 컬럼 폭의 기준: 아래 var() 폴백값 — 이 줄을 고치면 기본 폭이 바로 적용됩니다.
+     JS(task_gantt.js)가 이 값을 읽어 CSS 변수에 반영하며, 손잡이 드래그 조정은
+     세션 동안만 유지됩니다(새로고침 시 이 줄의 값으로 복귀).
+     기본: 과제 제목 230px / 상태 90px / 날짜선택 250px */
+  grid-template-columns: var(--tm-g-col0, 230px) var(--tm-g-col1, 90px) var(--tm-g-col2, 250px);
+}
+
+.tm-gantt-left-head {
+  height: 32px; /* 차트 월 표시줄과 높이 맞춤 */
+  border-bottom: 1px solid var(--line);
+  background: #f7f9fc;
+}
+
+.tm-gantt-left-head > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tm-gantt-left-head > span:last-child {
+  border-right: none;
+}
+
+.tm-gantt-left-body {
+  height: 70px; /* 좌측 정보열 본문 높이: 차트 본문 높이(JS)가 이 값에 맞춤 */
+}
+
+.tm-gantt-left-body > div {
+  border-right: 1px solid var(--line);
+  min-width: 0;
+  height: 70px;
+}
+
+.tm-gantt-left-body > div:last-child {
+  border-right: none;
+}
+
+/* ---------- 컬럼 폭 조정 손잡이 ----------
+   과제 제목/상태/날짜선택 컬럼 경계에 얹혀 좌우로 드래그하면
+   폭이 조절됩니다(JS가 localStorage에 저장해 다음 방문에도 유지). */
+.tm-g-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 9px; /* 잡기 편히 넓은 히트 영역 */
+  margin-left: -4.5px; /* 경계선 중앙에 오도록 */
+  cursor: col-resize;
+  z-index: 5;
+  touch-action: none;
+}
+
+.tm-g-grip::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 1px;
+  background: transparent;
+  transition: background 0.12s;
+}
+
+.tm-g-grip:hover::after,
+.tm-g-grip.is-dragging::after {
+  background: var(--primary);
+}
+
+/* 폭 조정 중에는 다른 영역의 텍스트 선택 방지 */
+.tm-gantt-left.tm-g-col-resizing {
+  user-select: none;
+}
+
+/* 메인제목이 표시되는 곳: 세로 가운데 정렬(vertical-align center) + 좌측 정렬 */
+.tm-gantt-subject {
+  display: flex;
+  align-items: center; /* 세로 가운데 */
+  justify-content: flex-start;
+  text-align: left; /* 좌측 정렬 */
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* 상태 셀: 서브아이템과 동일하게 항상 셀렉터로 표시(셀 중앙 배치) */
+.tm-gantt-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+
+.tm-g-status-select {
+  width: 100%;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.tm-g-status-select:disabled {
+  background: #f2f4f7;
+  color: var(--muted);
+  cursor: default;
+}
+
+/* 날짜선택: 계획/실행 2행 x (시작일, 종료일) — 70px 본문 안에서도
+   박스 높이/너비가 여유 있도록 크기 조정 */
+.tm-gantt-dates {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+}
+
+.tm-g-date-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tm-g-date-label {
+  flex: 0 0 auto;
+  width: 24px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* 날짜 셀: 네이티브 date 인풋 위에 표시 문구(날짜 값)를 오버레이.
+   인풋 글자는 투명하게 해 표시 문구만 보이도록 합니다. */
+.tm-g-date-cell {
+  position: relative;
+}
+
+.tm-g-date-cell input[type="date"] {
+  width: 95px;
+  padding: 4px 5px 4px 5px; /* 높이를 조금 높게 */
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  color: transparent; /* 표시 문구는 오버레이가 담당 */
+  cursor: pointer;
+}
+
+.tm-g-date-cell input[type="date"]:focus-visible {
+  outline: 2px solid #9fc9ff;
+  outline-offset: 0;
+}
+
+.tm-g-date-cell input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+.tm-g-date-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 4px 0 8px;
+  font-size: 12px;
+  color: var(--ink);
+  pointer-events: none; /* 클릭은 인풋으로 통과 */
+  white-space: nowrap;
+}
+
+.tm-gantt-main.tm-g-locked .tm-g-date-cell input[type="date"] {
+  background: #f2f4f7;
+  cursor: default;
+}
+
+.tm-gantt-main.tm-g-locked .tm-g-date-text {
+  color: var(--muted);
+}
+
+/* 완료/보류/취소 잠금: 인풋이 disabled되면 날짜 셀렉터를 회색으로 표시
+   (조회 전용 잠금과 같은 효과 — 잠금 상태 선택 시 적용)
+   color: transparent 유지 — disabled 글씨가 오버레이 날짜 문구와
+   겹쳐 보이는 현상 방지(서브아이템 행 규칙보다 높은 우선순위). */
+.tm-g-date-cell input[type="date"]:disabled {
+  background: #f2f4f7;
+  color: transparent;
+  cursor: default;
+}
+
+.tm-g-date-cell input[type="date"]:disabled ~ .tm-g-date-text {
+  color: var(--muted);
+}
+
+.tm-g-date-cell input[type="date"]:disabled::-webkit-calendar-picker-indicator {
+  cursor: default;
+}
+
+/* ---------- 차트 영역 ---------- */
+.tm-gantt-chart {
+  flex: 0 0 auto;
+  border-left: 1px solid #2b2b2b;
+}
+
+/* 월 표시줄: 회색 bands + 각 월 1일 검은 구분선 + 월 제목 */
+.tm-gantt-months {
+  display: flex;
+  height: 26px;
+  background: #d9dde3;
+  border-bottom: 1px solid #2b2b2b;
+}
+
+.tm-g-month {
+  flex: 0 0 auto;
+  border-left: 1px solid #2b2b2b;
+  padding: 0 6px;
+  line-height: 25px;
+  font-size: 12px;
+  font-weight: 200;
+  color: #1d1d1d;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.tm-gantt-months .tm-g-month:first-child {
+  border-left: none;
+}
+
+.tm-gantt-canvas {
+  display: block;
+}
+
+/* ---------- 표 하단 행(서브아이템 진입점) ----------
+   좌측 정보열 아래에 한 행을 더 두고, 과제제목 셀 칸에 [아이템추가하기]
+   버튼을 배치합니다. 행은 좌측 정보열 + 차트 전체 너비로 이어집니다. */
+.tm-gantt-foot {
+  grid-column: 1 / -1; /* 하단 행: 좌측 정보열 + 차트 전체 */
+  display: grid;
+  grid-template-columns: var(--tm-g-col0, 230px) 1fr;
+  border-top: 1px solid var(--line);
+  background: #fbfcfe;
+}
+
+.tm-gantt-foot-cell {
+  padding: 6px 8px;
+  border-right: 1px solid var(--line);
+  text-align: center; /* 버튼을 가운데 정렬 */
+  margin-bottom: 10px; /* 버튼과 셀 간 여백 제거 */
+}
+
+/* [아이템추가하기] 버튼: 파선 아웃라인으로 "추가" 진입점임을 강조 */
+.tm-add-item-btn {
+  min-height: 30px;
+  padding: 5px 12px;
+  border: 1px dashed #9fb3c8;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--primary-dark);
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.tm-add-item-btn:hover {
+  border-color: var(--primary);
+  background: #eef3f8;
+}
+
+/* ---------- 서브아이템 행 ----------
+   [아이템추가하기]를 누를 때마다 메인 행 아래에 서브아이템 행이 추가됩니다.
+   각 행 = 좌측 셀(과제제목 입력/상태 셀렉터/날짜선택) + 차트영역(계획·실행
+   2레인 미니 차트). 좌측 셀은 메인 정보열과 같은 컬럼 폭 변수를 씁니다. */
+.tm-gantt-items {
+  grid-column: 1 / -1; /* 서브아이템 행 영역: 좌측 정보열 + 차트 전체 */
+}
+
+.tm-g-sub-row {
+  display: flex;
+  align-items: stretch;
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+
+.tm-g-sub-left {
+  display: grid;
+  /* 메인 좌측 정보열과 동일한 컬럼 폭(폴백값도 동일하게 유지) */
+  grid-template-columns: var(--tm-g-col0, 230px) var(--tm-g-col1, 90px) var(--tm-g-col2, 250px);
+  height: 70px; /* 메인 좌측 본문 높이와 맞춤(차트 높이도 같은 값) */
+  background: #fff;
+}
+
+.tm-g-sub-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 6px 8px;
+  border-right: 1px solid var(--line);
+}
+
+.tm-g-sub-cell:last-child {
+  border-right: none;
+}
+
+/* 과제제목 셀: 서브아이템은 약간의 들여쓰기 + 앞에 항목번호 */
+.tm-g-sub-title-cell {
+  padding-left: 10px; /* 들여쓰기 효과 */
+  gap: 6px;
+}
+
+.tm-g-sub-num {
+  flex: 0 0 auto;
+  min-width: 16px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* 과제제목: 텍스트영역(text area) 입력 — 폭 꽉 채움, 세로 가운데/좌측 정렬 */
+.tm-g-sub-title-input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink);
+  text-align: left;
+  resize: none;
+  overflow-y: auto;
+  min-height: 58px; /* 70px 셀 안쪽 여유(내용이 길면 스크롤) */
+}
+
+/* 상태: 과제 상태 목록 셀렉터 */
+.tm-g-sub-status-select {
+  width: 100%;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* 날짜선택: 계획/실행 2행(메인의 오버레이 날짜 셀 재사용) */
+.tm-g-sub-dates {
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* 서브아이템 잠금(조회 전용): 입력 컨트롤 회색 */
+.tm-g-sub-row input:disabled,
+.tm-g-sub-row textarea:disabled,
+.tm-g-sub-row select:disabled {
+  background: #f2f4f7;
+  color: var(--muted);
+  cursor: default;
+}
+
+/* 차트영역: 메인 차트와 같은 가로 규모(하루 2px 고정)의 미니 차트.
+   position: relative — 계획·실행 바(DOM)가 이 셀 기준으로 배치됩니다. */
+.tm-g-sub-chart {
+  position: relative;
+  flex: 0 0 auto;
+  border-left: 1px solid #2b2b2b;
+}
+
+.tm-g-sub-canvas {
+  display: block;
+}
+
+/* ---------- 계획/실행 직사각형(바) ---------- */
+.tm-g-bar {
+  position: absolute;
+  height: var(--tm-g-bar-h, 23px); /* 바 높이는 --tm-g-bar-h 변수가 결정(JS와 공유) */
+  border: 1px solid #3f74a8;
+  border-radius: 3px;
+  background: repeating-linear-gradient(
+    45deg,
+    rgb(84 124 158 / 55%) 0 4px,
+    rgb(84 124 158 / 14%) 4px 8px
+  );
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  z-index: 3;
+}
+
+.tm-g-bar:active {
+  cursor: grabbing;
+}
+
+/* 미선택 상태(트랙 왼쪽 끝): 파쇄 패턴 없이 회색 단정 모양 */
+.tm-g-bar.is-idle {
+  border-color: #b6bec9;
+  border-style: dashed;
+  background: #eef1f5;
+}
+
+.tm-g-bar.is-idle .tm-g-handle {
+  border-color: #b6bec9;
+  background: #f2f4f7;
+}
+
+.tm-g-bar-exec {
+  border-color: #b4483f;
+  background: repeating-linear-gradient(
+    45deg,
+    rgb(196 50 50 / 55%) 0 4px,
+    rgb(196 50 50 / 14%) 4px 8px
+  );
+}
+
+/* 보류/취소 상태: 바 채도를 무채색으로 낮춤 — 파랑/붉은 대신 회색 단조 무늬.
+   미설정 바의 파선 단정 모양(is-idle)은 그대로 유지됩니다. */
+.tm-g-bar.is-hold {
+  cursor: not-allowed;
+}
+
+.tm-g-bar.is-hold:not(.is-idle),
+.tm-g-bar-exec.is-hold:not(.is-idle) {
+  border-color: #98a0aa;
+  background: repeating-linear-gradient(
+    45deg,
+    rgb(122 130 140 / 50%) 0 4px,
+    rgb(122 130 140 / 12%) 4px 8px
+  );
+}
+
+.tm-g-bar.is-hold:not(.is-idle) .tm-g-handle {
+  border-color: #98a0aa;
+}
+
+/* 양쪽 손잡이(원형) */
+.tm-g-handle {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f5f8fb;
+  border: 1px solid #7aa1c4;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.tm-g-handle-l {
+  left: -8px;
+  transform: translateY(-50%);
+}
+
+.tm-g-handle-r {
+  right: -8px;
+  transform: translateY(-50%);
+}
+
+.tm-g-bar-exec .tm-g-handle {
+  border-color: #cf8a83;
+}
+
+/* 손잡이 안쪽 작은 꺽쇄(화살표): 좌측 손잡이는 왼쪽, 우측 손잡이는 오른쪽
+   방향을 가리켜 드래그 방향을 암시합니다. 네모 박스의 위·오른쪽 테두리만
+   45° 회전시켜 그린 작고 옅은 모양이며, 메인/서브아이템 바 손잡이에
+   모두 적용됩니다. 색은 손잡이 테두리와 같은 계열로, 바 상태에 따라
+   함께 바뀝니다. */
+.tm-g-handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-top: 1px solid #5f8ab2; /* 계획 손잡이: 파랑 계열 */
+  border-right: 1px solid #5f8ab2;
+  transform: translate(-50%, -50%) rotate(45deg); /* 꺽쇄: 오른쪽 방향 */
+  opacity: 0.6; /* 조금 흐린 색 */
+  pointer-events: none; /* 드래그 이벤트는 손잡이 본체가 담당 */
+}
+
+.tm-g-handle-l::after {
+  transform: translate(-50%, -50%) rotate(-135deg); /* 꺽쇄: 왼쪽 방향 */
+}
+
+.tm-g-bar-exec .tm-g-handle::after {
+  border-top-color: #b4483f; /* 실행 손잡이: 붉은 계열 */
+  border-right-color: #b4483f;
+}
+
+.tm-g-bar.is-idle .tm-g-handle::after {
+  border-top-color: #98a2ae; /* 미설정(파선) 바: 회색 계열 */
+  border-right-color: #98a2ae;
+}
+
+.tm-g-bar.is-hold:not(.is-idle) .tm-g-handle::after {
+  border-top-color: #7d8590; /* 보류·취소 바: 무채색 계열 */
+  border-right-color: #7d8590;
+}
+
+/* ---------- 드래그 중 마우스 주변 날짜 표시 ---------- */
+.tm-g-tooltip {
+  position: fixed;
+  z-index: 80;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #1d2939;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+  white-space: nowrap;
+}

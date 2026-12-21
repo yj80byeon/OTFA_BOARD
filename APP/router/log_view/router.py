@@ -28,10 +28,10 @@ async def logs_page(request: Request):
         return RedirectResponse("/login/", status_code=303)
     if user["level"] not in {"super", "admin"}:
         raise HTTPException(status_code=403, detail="관리자 권한이 필요합니다.")
-    request.app.state.logger.session_msg(user["id"], "접속", "page4.html")
+    request.app.state.logger.session_msg(user["id"], "접속", "logs.html")
     return request.app.state.templates.TemplateResponse(
         request=request,
-        name="log_view/page4.html",
+        name="log_view/logs.html",
         context={"request": request, "user": user},
     )
 

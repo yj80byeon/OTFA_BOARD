@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}개인 과제 관리 - Python 스케줄러{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/task_manager_page1.css?v=41">{% endblock %}
+{% block scripts %}<script src="/static/js/task_manager_page1.js?v=41" defer></script>{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">TASK MANAGER</p>
+    <h1 class="tm-title-row">
+      개인 과제 관리
+      <span id="tm-row-count" class="title-row-count">-</span>
+    </h1>
+    <p class="muted">TB_TASK_INDI에 저장된 개인 과제 정보를 표 형식으로 관리합니다. (일반 사용자는 본인 과제만 조회)</p>
+  </div>
+</section>
+
+<div class="task-manager" data-table="task_indi" data-title="개인 과제">
+  <section class="tm-panel" aria-label="개인 과제 제어">
+    <!-- 툴바: 왼쪽 필터(라인/분임조 + 다중 키워드 + AND/OR + 검색컬럼), 오른쪽 모드 버튼 -->
+    <div class="tm-toolbar">
+      <div class="tm-toolbar-filters">
+        <!-- 라인/분임조 셀렉터(라벨 없음): 페이지 진입 시 접속자 소속으로 자동 필터링,
+             분임조는 선택된 라인의 하위만 표시 -->
+        <select id="tm-line-filter" class="tm-org-filter" aria-label="라인 필터"></select>
+        <select id="tm-sdwt-filter" class="tm-org-filter" aria-label="분임조 필터"></select>
+        <div class="tm-filter-box">
+          <input
+            id="tm-filter-input"
+            type="text"
+            placeholder="쉼표(,)로 여러 키워드 검색"
+            autocomplete="off"
+            aria-label="과제 필터 검색"
+          >
+          <button type="button" id="tm-filter-clear" class="tm-filter-clear" hidden aria-label="필터 지우기">&times;</button>
+        </div>
+        <div class="tm-logic" role="radiogroup" aria-label="키워드 결합 방식">
+          <label><input type="radio" name="tm-logic" value="or" checked>OR</label>
+          <label><input type="radio" name="tm-logic" value="and">AND</label>
+        </div>
+        <details class="tm-field-picker">
+          <summary>검색 컬럼</summary>
+          <div class="tm-field-options" id="tm-field-options" aria-label="검색할 컬럼 선택"></div>
+        </details>
+      </div>
+      <div class="tm-toolbar-buttons">
+        <!-- 목표년도 폼: 평소 [목표년도]만 표시하고, 목표년도를 누르면
+             [목표년도|인풋|수정]로 애니메이션 전환. 수정 버튼은 누르면 검증 후 저장하고
+             폼이 다시 접힌다. 저장값은 parameters(target_year)에 보관되고 과제추가
+             모달 계획년도 기본값이 됨 -->
+        <div class="tm-goal-year" id="tm-goal-year-group" role="group" aria-label="목표년도">
+          <span class="tm-goal-year-label" id="tm-goal-year-label" title="클릭하여 편집" tabindex="0" role="button">목표년도</span>
+          <!-- 값 전달용 단원: 화면에는 표시하지 않음(hidden). 저장된 목표년도는
+               수정을 누르면 인풋에 채워서 보여준다 -->
+          <span class="tm-goal-year-value" id="tm-goal-year-value" hidden>-</span>
+          <input
+            id="tm-goal-year"
+            type="text"
+            inputmode="numeric"
+            maxlength="4"
+            placeholder="2026"
+            autocomplete="off"
+            aria-label="목표년도 - 과제추가 모달 계획년도 기본값"
+          >
+          <button type="button" id="tm-goal-year-save" class="tm-goal-year-save">수정</button>
+        </div>
+        <button type="button" id="tm-add" class="button button-primary">과제추가</button>
+        <!-- 개인 화면에서는 일괄삭제/저장/취소 버튼을 숨긴다(행 단위 삭제만 사용) -->
+        <button type="button" id="tm-delete" class="button button-danger" hidden>일괄삭제</button>
+        <button type="button" id="tm-save" class="button button-quiet" hidden disabled>저장</button>
+        <button type="button" id="tm-cancel" class="button button-quiet" hidden disabled>취소</button>
+      </div>
+    </div>
+
+    <!-- 모드 표시줄 + 페이지 네비게이션 -->
+    <div class="tm-mode-bar">
+      <p id="tm-mode" class="tm-mode" role="status" aria-live="polite">조회 모드</p>
+      <nav class="tm-pager" aria-label="페이지 네비게이션">
+        <label class="tm-pager-size">
+          행 수
+          <select id="tm-page-size" aria-label="페이지별 보여질 행 수">
+            <option value="20" selected>20</option>
+            <option value="40">40</option>
+            <option value="60">60</option>
+          </select>
+        </label>
+        <button type="button" class="tm-pager-btn" id="tm-page-first">처음</button>
+        <button type="button" class="tm-pager-btn" id="tm-page-prev">앞</button>
+        <span class="tm-pager-numbers" id="tm-page-numbers"></span>
+        <button type="button" class="tm-pager-btn" id="tm-page-next">뒤</button>
+        <button type="button" class="tm-pager-btn" id="tm-page-last">마지막</button>
+      </nav>
+    </div>
+
+    <p id="tm-message" class="tm-message" role="status" aria-live="polite"></p>
+
+    <!-- 과제 목록 표 -->
+    <section class="tm-table-section" aria-label="과제 목록">
+      <div class="tm-table-wrap">
+        <table class="tm-table" id="tm-table">
+          <thead id="tm-table-head"></thead>
+          <tbody id="tm-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+</div>
+
+<!-- 과제 추가/수정 모달 (myTemp.html 레이아웃: 설명 4분류 + 분류/날짜/단계별 계획) -->
+<dialog id="tm-form-modal" class="tm-modal" aria-labelledby="tm-form-title">
+  <form id="tm-form" class="tm-form">
+    <h2 id="tm-form-title">과제 추가</h2>
+    <div id="tm-form-fields" class="tm-form-fields"></div>
+    <div class="tm-form-actions">
+      <button type="button" id="tm-form-cancel" class="button button-quiet">취소</button>
+      <button type="submit" id="tm-form-submit" class="button button-primary">저장</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

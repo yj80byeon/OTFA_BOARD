@@ -99,19 +99,29 @@
       // 사용자 한 명씩 표의 한 행으로 표시합니다.
       for (const user of users) {
         const row = document.createElement('tr');
-        row.append(textCell(user.id), textCell(user.name), textCell(user.dept));
+        // 이름 컬럼: 전용 클래스로 폭(70px) 고정
+        const nameCell = textCell(user.name);
+        nameCell.className = 'col-name';
+        row.append(textCell(user.id), nameCell, textCell(user.dept));
         const emailCell = document.createElement('td');
+        // 이메일 입력란 + 오른쪽 인증 아이콘(기존 하단 인증 문구 대체)
+        const emailRow = document.createElement('div');
+        emailRow.className = 'email-cell-row';
         const emailInput = document.createElement('input');
         emailInput.type = 'email';
         emailInput.maxLength = 254;
         emailInput.value = user.email || '';
+        emailInput.className = 'user-email-input'; // 전용 커스텀 스타일 클래스
         emailInput.setAttribute('aria-label', `${user.id} 이메일`);
-        emailCell.append(emailInput);
-        const emailStatus = document.createElement('small');
-        emailStatus.className = 'table-subtitle';
-        emailStatus.textContent =
-          user.email_verified === 'Y' ? '인증됨' : '미등록 또는 미인증';
-        emailCell.append(emailStatus);
+        const verified = user.email_verified === 'Y';
+        const badge = document.createElement('span');
+        badge.className = verified
+          ? 'email-badge email-badge-ok'
+          : 'email-badge email-badge-none';
+        badge.textContent = verified ? '✓' : '–';
+        badge.title = verified ? '인증됨' : '미등록 또는 미인증';
+        emailRow.append(emailInput, badge);
+        emailCell.append(emailRow);
         row.append(emailCell);
         const levelCell = document.createElement('td');
         if (isSuper) {
