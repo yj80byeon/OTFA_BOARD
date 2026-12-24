@@ -1,0 +1,265 @@
+/* 과제 대시보드(task_board.html / task_board.js) 전용 스타일.
+   패널/표/버튼 기본 모양은 common.css를 사용하고,
+   이 파일은 대시보드 고유의 그리드·카드·칩 스타일만 담습니다. */
+
+/* ---------- 제목줄과 조회 필터 ---------- */
+.tb-heading {
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.tb-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tb-filter-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.tb-filters select {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.tb-error {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid #f0caca;
+  border-radius: 8px;
+  background: #fff5f5;
+  color: #b42318;
+  font-size: 13px;
+}
+
+/* ---------- 핵심 지표 카드 ----------
+   상단 색 띠(--tb-accent)로 카드 성격을 구분합니다. */
+.tb-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 1200px) {
+  .tb-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .tb-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tb-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--tb-accent, var(--primary));
+  border-radius: 10px;
+}
+
+.tb-kpi-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.tb-kpi-value {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.tb-kpi-sub {
+  font-size: 11px;
+  color: var(--muted-light);
+}
+
+.tb-kpi-ready { --tb-accent: #60a5fa; }
+.tb-kpi-doing { --tb-accent: #2563eb; }
+.tb-kpi-comp { --tb-accent: #16a34a; }
+.tb-kpi-hold { --tb-accent: #94a3b8; }
+.tb-kpi-risk { --tb-accent: #ef4444; }
+
+/* ---------- 차트 3열 그리드 ---------- */
+.tb-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1200px) {
+  .tb-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tb-panel {
+  margin-bottom: 14px;
+}
+
+.tb-chart {
+  width: 100%;
+  height: 260px;
+}
+
+/* ---------- 상태 칩(tint 배경 + 상태 색 글자) ---------- */
+.tb-chip {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tb-chip-notset { background: rgba(148, 163, 184, 0.18); color: #64748b; }
+.tb-chip-ready { background: rgba(96, 165, 250, 0.16); color: #2563eb; }
+.tb-chip-doing { background: rgba(37, 99, 235, 0.12); color: #1d4ed8; }
+.tb-chip-comp { background: rgba(22, 163, 74, 0.12); color: #15803d; }
+.tb-chip-hold { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+.tb-chip-drop { background: rgba(239, 68, 68, 0.12); color: #b91c1c; }
+
+/* ---------- 위험 신호 칩 ---------- */
+.tb-risk-chip {
+  display: inline-block;
+  margin: 1px 4px 1px 0;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tb-risk-overdue { color: #dc2626; background: rgba(220, 38, 38, 0.08); border-color: rgba(220, 38, 38, 0.3); }
+.tb-risk-sub_overdue { color: #ea580c; background: rgba(234, 88, 12, 0.08); border-color: rgba(234, 88, 12, 0.3); }
+.tb-risk-not_started { color: #d97706; background: rgba(217, 119, 6, 0.08); border-color: rgba(217, 119, 6, 0.3); }
+.tb-risk-stalled { color: #7c3aed; background: rgba(124, 58, 237, 0.08); border-color: rgba(124, 58, 237, 0.3); }
+.tb-risk-hold { color: #64748b; background: rgba(100, 116, 139, 0.1); border-color: rgba(100, 116, 139, 0.3); }
+.tb-risk-any { color: #dc2626; background: rgba(220, 38, 38, 0.08); border-color: rgba(220, 38, 38, 0.3); }
+
+/* 패널 제목 오른쪽의 총 개수 칩 */
+.tb-count-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.08);
+  color: #dc2626;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* ---------- 앞으로 예정된 일정 ---------- */
+.tb-upcoming {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tb-upcoming li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 2px;
+  border-bottom: 1px solid #eef1f6;
+  font-size: 13px;
+}
+
+.tb-upcoming li:last-child {
+  border-bottom: 0;
+}
+
+.tb-up-date {
+  min-width: 86px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* D-값 배지: 임박(<=7일) 빨강, 다가옴(<=14일) 호박, 그 외 차분한 청색 */
+.tb-dday {
+  min-width: 44px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(84, 124, 158, 0.12);
+  color: var(--primary-dark);
+}
+
+.tb-dday.is-soon { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+.tb-dday.is-urgent { background: rgba(239, 68, 68, 0.12); color: #dc2626; }
+
+.tb-up-type {
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.tb-up-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tb-up-parent {
+  color: var(--muted-light);
+}
+
+.tb-up-owner {
+  min-width: 64px;
+  text-align: right;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tb-empty {
+  padding: 14px 2px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ---------- 표 보조 ---------- */
+.tb-cell-sub {
+  color: var(--muted-light);
+}
+
+/* 구성원별 현황 합계 행 */
+.tb-total-row td {
+  font-weight: 800;
+  background: #f6f8fb;
+}
+
+/* 구성원별 현황의 이름 링크: 클릭 시 구성원 과제 상세로 이동 */
+.tb-member-link {
+  display: block;
+  color: var(--primary-dark);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tb-member-link:hover {
+  text-decoration: underline;
+}

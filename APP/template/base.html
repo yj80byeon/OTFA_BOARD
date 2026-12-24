@@ -91,6 +91,43 @@
           <path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5m0 2c-4 0-8 2-8 5v3h16v-3c0-3-4-5-8-5"></path>
         </svg>
         <span class="sidebar-nav-label">개인 과제</span></a>
+        <a
+          href="/task_manager/board"
+          class="{% if request.url.path.startswith('/task_manager/board') %}is-active{% endif %}"
+          aria-label="과제 대시보드"
+          data-label="과제 대시보드"
+          {% if request.url.path.startswith('/task_manager/board') %}aria-current="page"{% endif %}
+        >
+        <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
+          fill="currentColor" viewBox="0 0 24 24" >
+          <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+          <path d="M4 18h16v2H4zM6 10h3v8H6zm5-6h3v14h-3zm5 4h3v10h-3z"></path>
+        </svg>
+        <span class="sidebar-nav-label">과제 대시보드</span></a>
+        <a
+          href="/task_manager/kanban"
+          class="{% if request.url.path.startswith('/task_manager/kanban') %}is-active{% endif %}"
+          aria-label="과제 칸반"
+          data-label="과제 칸반"
+          {% if request.url.path.startswith('/task_manager/kanban') %}aria-current="page"{% endif %}
+        >
+        <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
+          fill="currentColor" viewBox="0 0 24 24" >
+          <path d="M4 4h4v16H4zm6 0h4v10h-4zm6 0h4v13h-4z"></path>
+        </svg>
+        <span class="sidebar-nav-label">과제 칸반</span></a>
+        <a
+          href="/task_manager/member"
+          class="{% if request.url.path.startswith('/task_manager/member') %}is-active{% endif %}"
+          aria-label="구성원 상세"
+          data-label="구성원 상세"
+          {% if request.url.path.startswith('/task_manager/member') %}aria-current="page"{% endif %}
+        >
+        <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
+          fill="currentColor" viewBox="0 0 24 24" >
+          <path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v10h14V7zM9 9a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm-2 8c.5-1.5 1.6-2 3-2s2.5.5 3 2zm8-6h4v2h-4zm0 4h4v2h-4z"></path>
+        </svg>
+        <span class="sidebar-nav-label">구성원 상세</span></a>
         {% if user and user.level in ["super", "admin"] %}
         <a
           href="/user/user_list"

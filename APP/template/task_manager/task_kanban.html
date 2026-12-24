@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}과제 칸반 보드 - Python 스케줄러{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="/static/css/task_board.css?v=1">
+<link rel="stylesheet" href="/static/css/task_kanban.css?v=1">
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/task_kanban.js?v=1" defer></script>
+{% endblock %}
+{% block content %}
+<section class="page-heading tb-heading">
+  <div>
+    <p class="eyebrow">TASK KANBAN</p>
+    <h1>과제 칸반 보드</h1>
+    <p class="muted" id="tk-scope-note">현황을 불러오는 중입니다...</p>
+  </div>
+  <div class="tb-filters">
+    <label class="tb-filter-label" for="tk-year">계획년도</label>
+    <select id="tk-year" aria-label="계획년도 선택"></select>
+    <input id="tk-search" type="search" placeholder="제목/담당자 검색" aria-label="과제 검색">
+    <button class="button button-primary" id="tk-refresh" type="button">조회</button>
+  </div>
+</section>
+
+<p id="tk-error" class="tb-error" role="alert" hidden></p>
+
+<!-- 상태별 컬럼: 미설정/시작전/진행중/완료/보류/취소 (카드 클릭 시 상세 모달) -->
+<div class="tk-board" id="tk-board" aria-label="상태별 과제 칸반 보드"></div>
+
+<!-- 카드 상세 모달: 과제 정보 + 서브아이템(권한 있는 경우) -->
+<div class="tk-modal-backdrop" id="tk-modal-backdrop" hidden>
+  <div class="tk-modal" role="dialog" aria-modal="true" aria-labelledby="tk-modal-title">
+    <div class="tk-modal-head">
+      <h2 id="tk-modal-title">과제 상세</h2>
+      <button class="button button-quiet button-small" id="tk-modal-close" type="button">닫기</button>
+    </div>
+    <div class="tk-modal-body" id="tk-modal-body"></div>
+  </div>
+</div>
+{% endblock %}

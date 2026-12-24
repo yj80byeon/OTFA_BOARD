@@ -1,0 +1,48 @@
+/* 구성원 과제 상세(task_member.html / task_member.js) 전용 스타일.
+   제목줄/필터/KPI 카드/칩/예정 일정 스타일은 task_board.css를 함께 로드해 사용합니다. */
+
+/* ---------- 상태 구성 막대 ---------- */
+.tmd-status-bar {
+  display: flex;
+  height: 22px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: rgba(29, 41, 57, 0.06);
+}
+
+.tmd-status-seg {
+  height: 100%;
+  min-width: 2px;
+}
+
+.tmd-status-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  color: var(--muted-light);
+  font-size: 12px;
+}
+
+/* 범례: 색 점 + 상태 이름 + 개수 */
+.tmd-status-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 10px;
+}
+
+.tmd-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tmd-legend-chip i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}

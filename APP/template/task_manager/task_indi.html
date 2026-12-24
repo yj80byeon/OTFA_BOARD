@@ -11,13 +11,21 @@
     <h1 class="tm-title-row">개인 과제 관리</h1>
     <p class="muted">자신의 과제를 등록하고 목표와 실적, 스케쥴을 관리합니다.</p>
   </div>
-  <!-- 제목줄 오른쪽 끝 요약 썸네일: 폼형식.png의 한 줄 이어진 칸 형태.
-       칸은 내 업무/협업/진행중/시작전·미설정/보류·취소(라벨 위, 개수 아래).
-       내 업무/협업은 범위 선택 버튼: 클릭하면 세 상태 칸이 0으로 리셋됐다
-       1씩 카운트업해 해당 범위의 값으로 세팅됩니다. 색은 현재 범위를 나타냅니다
+  <!-- 제목줄 오른쪽: 관리자 보기 체크박스(관리자 전용, 기본 체크 해제) +
+       요약 썸네일 스트립. 체크 해제 시 담당자/협력자인 과제만, 체크 시
+       전체 과제를 조회 대상으로 합니다. 스트립 칸은 내 업무/협업/진행중/
+       시작전·미설정/보류·취소/완료(라벨 위, 개수 아래)이며 클릭 시 해당
+       필터로 목록을 조회합니다(토글 해제 없음). 색은 현재 범위를 나타냅니다
        (내 업무=그린, 협업=바이올렛). 개수는 task_manager.js가
        /api/task_indi/summary 로 채웁니다. -->
-  <div class="tm-head-thumbs tm-scope-mine" id="tm-head-thumbs" role="group" aria-label="과제 요약 썸네일">
+  <div class="tm-head-right">
+    {% if user["level"] in ("super", "admin") %}
+    <label class="tm-admin-view" title="체크 시 전체 과제 목록을 조회합니다">
+      <input type="checkbox" id="tm-admin-view">
+      관리자 보기
+    </label>
+    {% endif %}
+    <div class="tm-head-thumbs tm-scope-mine" id="tm-head-thumbs" role="group" aria-label="과제 요약 썸네일">
     <button
       type="button"
       class="tm-thumb-cell tm-thumb-scope is-active"
@@ -38,17 +46,42 @@
       <span class="tm-thumb-label">협업</span>
       <span class="tm-thumb-value" id="tm-thumb-collab">-</span>
     </button>
-    <div class="tm-thumb-cell tm-thumb-status" title="선택한 범위 과제 중 상태가 진행중인 개수">
+    <button
+      type="button"
+      class="tm-thumb-cell tm-thumb-status tm-thumb-scope"
+      data-bucket="doing"
+      title="클릭: 선택한 범위 중 진행중 과제 목록 필터"
+    >
       <span class="tm-thumb-label">진행중</span>
       <span class="tm-thumb-value" id="tm-thumb-doing">-</span>
-    </div>
-    <div class="tm-thumb-cell tm-thumb-status" title="선택한 범위 과제 중 상태가 시작전/미설정인 개수">
+    </button>
+    <button
+      type="button"
+      class="tm-thumb-cell tm-thumb-status tm-thumb-scope"
+      data-bucket="ready_notset"
+      title="클릭: 선택한 범위 중 시작전/미설정 과제 목록 필터"
+    >
       <span class="tm-thumb-label">시작전/미설정</span>
       <span class="tm-thumb-value" id="tm-thumb-ready_notset">-</span>
-    </div>
-    <div class="tm-thumb-cell tm-thumb-status" title="선택한 범위 과제 중 상태가 보류/취소인 개수">
+    </button>
+    <button
+      type="button"
+      class="tm-thumb-cell tm-thumb-status tm-thumb-scope"
+      data-bucket="hold_drop"
+      title="클릭: 선택한 범위 중 보류/취소 과제 목록 필터"
+    >
       <span class="tm-thumb-label">보류/취소</span>
       <span class="tm-thumb-value" id="tm-thumb-hold_drop">-</span>
+    </button>
+    <button
+      type="button"
+      class="tm-thumb-cell tm-thumb-status tm-thumb-scope"
+      data-bucket="comp"
+      title="클릭: 선택한 범위 중 완료 과제 목록 필터"
+    >
+      <span class="tm-thumb-label">완료</span>
+      <span class="tm-thumb-value" id="tm-thumb-comp">-</span>
+    </button>
     </div>
   </div>
 </section>

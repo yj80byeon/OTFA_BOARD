@@ -126,6 +126,10 @@
   let editingRowId = null; // null=추가, 숫자=수정
   let filterTimer = null;
   let selectedRowId = null; // 간트 차트 생성기에 세팅된 행(개인 화면)
+  // 컬럼 정렬 상태: sortKey가 정해지면 단일 컬럼 정렬(sortDir asc/desc),
+  // 빈 문자열이면 기본 순서(복합 정렬). 컬럼 제목 클릭으로 전환합니다.
+  let sortKey = "";
+  let sortDir = "asc";
 
   // 모달 옵션/위젯 상태
   let modalMeta = null; // modal_options 응답 캐시
@@ -267,6 +271,42 @@
     };
   }
 
+  // 컬럼 제목 클릭: 정렬 상태 3단계 전환 — 다른 컬럼이면 오름차순으로 시작,
+  // 같은 컬럼이면 오름차순 -> 내림차순 -> 기본 순서(복합 정렬)로 되돌립니다.
+  function cycleColumnSort(key) {
+    if (sortKey !== key) {
+      sortKey = key;
+      sortDir = "asc";
+    } else if (sortDir === "asc") {
+      sortDir = "desc";
+    } else {
+      sortKey = "";
+      sortDir = "asc";
+    }
+    currentPage = 1; // 정렬이 바뀌면 첫 페이지부터 봅니다.
+    render();
+  }
+
+  // 활성 정렬 비교기: sortKey가 있으면 단일 컬럼 정렬(중요도/상태는 순위 순,
+  // 진척률은 숫자, 빈 값은 오름/내림차순 모두 항상 뒤로), 없으면 기존 복합 정렬을 씁니다.
+  function makeActiveRowComparator() {
+    if (!sortKey) return makeTaskRowComparator();
+    const rankMaps = {
+      priority: sortRankMap("priority"),
+      status: sortRankMap("status"),
+    };
+    const rankMap = rankMaps[sortKey] || null;
+    const sign = sortDir === "desc" ? -1 : 1;
+    return (a, b) => {
+      const va = a[sortKey] === null || a[sortKey] === undefined ? "" : String(a[sortKey]);
+      const vb = b[sortKey] === null || b[sortKey] === undefined ? "" : String(b[sortKey]);
+      if (!va && !vb) return 0;
+      if (!va) return 1; // 빈 값은 내림차순에서도 뒤로 보냅니다.
+      if (!vb) return -1;
+      return sign * compareTaskColumn(a, b, sortKey, rankMap);
+    };
+  }
+
   // 필터가 적용된 전체 목록(라인/분임조 셀렉터 + 키워드 OR/AND)
   function getVisibleItems() {
     let list = items;
@@ -285,9 +325,9 @@
         return results.some(Boolean);
       });
     }
-    // 표가 리스트될 때 대분류>중분류>소분류>중요도>상태>진척률 순으로 정렬
-    // (부서/개인 화면 동일 적용)
-    list = [...list].sort(makeTaskRowComparator());
+    // 정렬: 컬럼을 선택했으면 단일 컬럼 정렬(sortKey), 아니면 기본 순서
+    // (대분류>중분류>소분류>중요도>상태>진척률 복합 정렬 — 부서/개인 화면 동일 적용)
+    list = [...list].sort(makeActiveRowComparator());
     return list;
   }
 
@@ -423,7 +463,29 @@
     for (const column of effectiveTableColumns()) {
       const th = document.createElement("th");
       th.scope = "col";
-      th.textContent = column.label;
+      th.classList.add("tm-th-sortable");
+      // 컬럼 제목 오른쪽 정렬 표시: 위/아래 삼각형(기본은 흐림, 활성 방향만 강조)
+      const label = document.createElement("span");
+      label.className = "tm-th-label";
+      label.textContent = column.label;
+      const indicator = document.createElement("span");
+      indicator.className = "tm-sort-indicator";
+      indicator.setAttribute("aria-hidden", "true");
+      const up = document.createElement("span");
+      up.className = "tm-sort-up";
+      up.textContent = "▲";
+      const down = document.createElement("span");
+      down.className = "tm-sort-down";
+      down.textContent = "▼";
+      indicator.append(up, down);
+      // 현재 정렬된 컬럼: 방향에 맞춰 표시 강조 + aria-sort
+      if (sortKey === column.key) {
+        th.classList.add(sortDir === "desc" ? "is-sorted-desc" : "is-sorted-asc");
+        th.setAttribute("aria-sort", sortDir === "desc" ? "descending" : "ascending");
+      }
+      th.title = `${column.label} 기준 정렬 (오름차순 → 내림차순 → 기본 순서)`;
+      th.addEventListener("click", () => cycleColumnSort(column.key));
+      th.append(label, indicator);
       row.append(th);
     }
     if (mode === "view") {
@@ -594,9 +656,25 @@
   }
 
   // ---------- 데이터 조회 ----------
+  // 현재 필터 상태에 따른 목록 쿼리 문자열을 만듭니다.
+  // 상태 그룹 필터는 현재 범위(내 업무/협업) 위에서 상태 제한을 더합니다.
+  function thumbListQuery() {
+    const params = new URLSearchParams();
+    if (adminView) params.set("admin_view", "1");
+    if (thumbFilter !== "none") {
+      if (thumbFilter === "mine" || thumbFilter === "collab") {
+        params.set("scope", thumbFilter);
+      } else {
+        params.set("scope", thumbScope);
+        params.set("bucket", thumbFilter);
+      }
+    }
+    return params.toString() ? `?${params.toString()}` : "";
+  }
+
   async function loadItems() {
     try {
-      const data = await window.requestJson(`${API_BASE}/list`);
+      const data = await window.requestJson(`${API_BASE}/list${thumbListQuery()}`);
       items = data.items || [];
       // 선택된 행이 목록에서 사라졌으면(삭제 등) 선택을 해제하고
       // 간트 차트 생성기에도 이를 알립니다.
@@ -621,10 +699,17 @@
   // 협업 개수는 목록 API가 일반 사용자에게 본인 과제만 주는 것과 달리
   // 서버가 전체 과제에서 계산하므로 별도 조회가 필요합니다.
   // 스트립 요소는 개인 화면(task_indi.html)에만 있으므로 없으면 건너뜁니다.
-  const THUMB_STATUS_KEYS = ["doing", "ready_notset", "hold_drop"];
+  const THUMB_STATUS_KEYS = ["doing", "ready_notset", "hold_drop", "comp"];
   let thumbScope = "mine"; // 현재 범위: mine | collab
   let thumbData = null; // 최근 summary 응답 {mine: {...}, collab: {...}}
   const thumbTimers = new Map(); // 칸 키 -> 카운트업 인터벌
+
+  // 목록 필터 상태: none | mine | collab | doing | ready_notset | hold_drop | comp
+  // 썸네일 버튼 클릭 시 list API의 scope/bucket 파라미터로 재조회합니다.
+  // 필터는 토글로 해제하지 않습니다(같은 버튼 재클릭도 필터 유지).
+  let thumbFilter = "none";
+  // 관리자 보기 체크박스 상태(관리자 전용): 체크 시 전체 과제 조회 대상
+  let adminView = false;
 
   function setThumbCell(key, value) {
     const cell = document.getElementById(`tm-thumb-${key}`);
@@ -700,6 +785,22 @@
     }
   }
 
+  // 필터 상태 토글: 해당 버튼을 강조(is-filtered)하고 목록을 재조회합니다.
+  // 같은 버튼을 다시 누르면 필터를 풀어 기본 목록으로 돌아갑니다.
+  function setThumbFilter(value) {
+    thumbFilter = value;
+    // 썸네일 개수와 목록 건수를 일치시키기 위해 툴바 필터는 해제합니다.
+    clearToolbarFilters();
+    for (const button of document.querySelectorAll(".tm-thumb-scope")) {
+      const matches =
+        thumbFilter !== "none" &&
+        (button.dataset.scope === thumbFilter ||
+          button.dataset.bucket === thumbFilter);
+      button.classList.toggle("is-filtered", matches);
+    }
+    loadItems();
+  }
+
   // ---------- 모달 폼 ----------
   // 옵션을 가진 select를 만들고 "- 선택-" 자리표시자를 포함해 옵션을 채웁니다.
   function makeEmptySelect() {
@@ -768,6 +869,24 @@
   function fillToolbarOrgOptions() {
     fillToolbarLineOptions();
     fillToolbarSdwtOptions();
+  }
+
+  // 툴바 소속(라인/분임조)·키워드 필터를 해제합니다.
+  // 썸네일 필터 버튼 클릭 시 호출되어 표 목록이 서버 필터(썸네일 개수와
+  // 같은 기준)와 정확히 일치하도록 합니다. (페이지 진입 시 자동 적용되는
+  // 접속자 소속 필터가 목록을 접어서 썸네일 개수와 어긋나 보이는 문제 방지)
+  function clearToolbarFilters() {
+    filterLine = "";
+    filterSdwt = "";
+    if (lineFilterSelect) lineFilterSelect.value = "";
+    if (sdwtFilterSelect) {
+      fillToolbarSdwtOptions(); // 라인 미선택 상태로 분임조 옵션 전체 복원
+      sdwtFilterSelect.value = "";
+    }
+    if (filterInput) filterInput.value = "";
+    if (filterClear) filterClear.hidden = true;
+    filterKeywords = [];
+    currentPage = 1;
   }
 
   // 페이지 첫 진입 시 접속자 소속 라인/분임조를 툴바 필터 기본값으로 적용합니다.
@@ -1712,11 +1831,24 @@
   pageNextButton.addEventListener("click", () => goToPage(currentPage + 1));
   pageLastButton.addEventListener("click", () => goToPage(getTotalPages()));
 
-  // 요약 썸네일 범위 버튼(내 업무/협업): 클릭 시 상태 집계를 해당 범위로
-  // 전환하며 상태 칸을 0부터 카운트업합니다. (개인 화면에만 존재)
+  // 요약 썸네일 버튼: 내 업무/협업은 집계 범위를 전환하고, 세 상태 칸은
+  // 해당 상태 그룹으로 목록을 필터합니다. 필터는 토글로 해제하지 않습니다.
+  // (개인 화면에만 존재)
   for (const button of document.querySelectorAll(".tm-thumb-scope")) {
     button.addEventListener("click", () => {
-      applyThumbScope(button.dataset.scope, true);
+      const scope = button.dataset.scope || "";
+      const filter = scope || button.dataset.bucket || "";
+      if (scope) applyThumbScope(scope, true);
+      setThumbFilter(filter);
+    });
+  }
+
+  // 관리자 보기 체크박스(관리자 전용): 체크 시 전체 과제 목록 조회 대상
+  const adminViewCheck = document.getElementById("tm-admin-view");
+  if (adminViewCheck) {
+    adminViewCheck.addEventListener("change", () => {
+      adminView = adminViewCheck.checked;
+      loadItems();
     });
   }
 

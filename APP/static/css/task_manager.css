@@ -17,6 +17,33 @@
   flex-wrap: wrap;
 }
 
+/* 제목줄 오른쪽 그룹: 관리자 보기 체크박스 + 썸네일 스트립을 함께 배치 */
+.tm-head-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* 관리자 보기 체크박스(관리자 전용): 체크 시 전체 과제 조회 대상 */
+.tm-admin-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.tm-admin-view input {
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
 .tm-head-thumbs {
   display: flex;
   align-items: stretch;
@@ -43,8 +70,8 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-width: 84px;
-  padding: 8px 14px;
+  min-width: 60px;
+  padding: 5px 10px;
 }
 
 .tm-thumb-cell + .tm-thumb-cell {
@@ -100,6 +127,16 @@
   font-size: 22px;
   font-weight: 800;
   line-height: 1.1;
+}
+
+/* 목록 필터가 적용된 칸: 아래쪽 범위 색_bar로 "필터 걸림"을 표시합니다.
+   (같은 칸을 다시 누르면 필터가 풀립니다) */
+.tm-head-thumbs .tm-thumb-cell.is-filtered {
+  box-shadow: inset 0 -3px 0 0 var(--tm-mine);
+}
+
+.tm-head-thumbs.tm-scope-collab .tm-thumb-cell.is-filtered {
+  box-shadow: inset 0 -3px 0 0 var(--tm-collab);
 }
 
 /* 상태 칸 숫자 색: 지금 숫자가 어떤 범위의 집계인지 나타냅니다 */
@@ -596,6 +633,43 @@
   gap: 4px;
   cursor: pointer;
   white-space: nowrap;
+}
+
+/* ---------- 컬럼 제목 정렬 표시 ----------
+   각 컬럼 제목 오른쪽에 ▲/▼ 삼각형을 표시합니다. 기본은 두 방향 모두
+   흐린 흰색이고, 지금 정렬된 컬럼은 해당 방향 삼각형만琥珀(호박색)으로
+   강조합니다. (task_manager.js의 renderHead가 생성; 제목 클릭 시
+   오름차순 -> 내림차순 -> 기본 순서로 전환) */
+.tm-table th.tm-th-sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.tm-sort-indicator {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin-left: 3px;
+  font-size: 7px;
+  line-height: 1.2;
+}
+
+.tm-sort-indicator span {
+  color: inherit;
+  opacity: 0.3;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.tm-table th.tm-th-sortable:hover .tm-sort-indicator span {
+  opacity: 0.6;
+}
+
+.tm-table th.is-sorted-asc .tm-sort-up,
+.tm-table th.is-sorted-desc .tm-sort-down {
+  opacity: 1;
+  color: #fbbf24;
 }
 
 .tm-empty {

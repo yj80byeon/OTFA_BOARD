@@ -49,6 +49,33 @@ TASK_TABLES = {
 # 서버가 자동으로 채우는 컬럼(사용자가 직접 편집하지 않음)입니다.
 AUTO_COLUMNS = {"created_at", "updated_at"}
 
+# 상태 코드를 요약 썸네일 칸 이름으로 묶습니다.
+STATUS_BUCKETS = {
+    "doing": "doing",
+    "ready": "ready_notset",
+    "notset": "ready_notset",
+    "hold": "hold_drop",
+    "drop": "hold_drop",
+    "comp": "comp",
+}
+
+# 요약 썸네일 칸 이름 -> 목록 필터가 포함할 상태 코드 집합
+BUCKET_STATUSES = {
+    "doing": {"doing"},
+    "ready_notset": {"ready", "notset"},
+    "hold_drop": {"hold", "drop"},
+    "comp": {"comp"},
+}
+
+
+def _coworker_ids(value: Any) -> set[str]:
+    """co-worker 문자열(쉼표 구분)을 id 집합으로 정리합니다."""
+    return {
+        part.strip()
+        for part in str(value or "").split(",")
+        if part.strip()
+    }
+
 
 def _current_user(request: Request) -> dict[str, str]:
     """로그인한 사용자를 반환하고, 없으면 401을 발생시킵니다."""
@@ -194,26 +221,109 @@ async def task_indi_page(request: Request):
     )
 
 
+@router.get("/board")
+async def task_board_page(request: Request):
+    """과제 대시보드 화면을 보여줍니다.
+
+    관리자/구성원 모두 같은 주소를 쓰고, 데이터 범위(전체/본인)와
+    구성원별 업무량 패널 제공 여부는 서버가 역할에 따라 결정합니다.
+    """
+    user = _current_user(request)
+    request.app.state.logger.session_msg(user["id"], "접속", "task_board.html")
+    return request.app.state.templates.TemplateResponse(
+        request=request,
+        name="task_manager/task_board.html",
+        context={"request": request, "user": user},
+    )
+
+
+@router.get("/kanban")
+async def task_kanban_page(request: Request):
+    """과제 칸반 보드 화면을 보여줍니다.
+
+    상태별 컬럼에 과제 카드를 배치한 보드 형태입니다. 조회 범위는
+    개인 과제 목록 API와 동일한 규칙(관리자=전체, 구성원=담당/협력)을
+    화면에서 적용합니다.
+    """
+    user = _current_user(request)
+    request.app.state.logger.session_msg(user["id"], "접속", "task_kanban.html")
+    return request.app.state.templates.TemplateResponse(
+        request=request,
+        name="task_manager/task_kanban.html",
+        context={"request": request, "user": user},
+    )
+
+
+@router.get("/member")
+async def task_member_page(request: Request):
+    """구성원 과제 상세 화면을 보여줍니다.
+
+    관리자는 구성원을 골라 그 사람의 담당 과제 현황을 보고,
+    구성원 본인도 자기 현황을 같은 포맷으로 확인할 수 있습니다.
+    """
+    user = _current_user(request)
+    request.app.state.logger.session_msg(user["id"], "접속", "task_member.html")
+    return request.app.state.templates.TemplateResponse(
+        request=request,
+        name="task_manager/task_member.html",
+        context={"request": request, "user": user},
+    )
+
+
 # ---------- 목록 조회 API ----------
 
 @router.get("/api/{table}/list")
 async def list_tasks(table: str, request: Request):
     """과제 목록을 반환합니다.
 
-    개인 과제(task_indi)는 일반 사용자가 본인 소유 과제만 보고,
+    개인 과제(task_indi)는 기본으로 일반 사용자가 본인 소유 과제만,
     관리자는 전체를 봅니다. 부서 과제는 로그인 사용자면 전체를 봅니다.
-    필터/페이징은 화면(클라이언트)에서 처리하고 전체 행을 내려줍니다.
+
+    요약 썸네일 필터용 쿼리 파라미터(개인 과제 전용):
+    - scope=mine:   과제주인=나
+    - scope=collab: 공동 작업자에 나 포함
+    - bucket=doing|ready_notset|hold_drop|comp: 상태 그룹으로 추가 제한
+      (bucket은 scope와 함께 쓰이며, scope가 없으면 기본 조회 범위에서 제한)
+    - admin_view=1: 관리자 전용. 체크 시 기본 조회 범위를 전체 과제로 broaden.
+      기본(체크 해제)/일반 사용자는 과제주인=나 또는 공동 작업자에 나 포함인
+      과제만 봅니다. scope 파라미터가 있으면 scope가 우선합니다.
+    필터/페이징은 화면(클라이언트)에서 처리하고 조건에 맞는 행을 내려줍니다.
     """
     user = _current_user(request)
     tb_name, _ = _resolve_table(table)
     db = request.app.state.db
+    scope = request.query_params.get("scope", "").strip()
+    bucket = request.query_params.get("bucket", "").strip()
+    admin_view = request.query_params.get("admin_view", "").strip().lower() in {
+        "1", "true", "y", "yes",
+    }
+    bucket_statuses = BUCKET_STATUSES.get(bucket)
 
-    if tb_name == TB_TASK_INDI and not _is_admin(user):
-        conditions: dict[str, Any] = {"owner": user["id"]}
+    if tb_name == TB_TASK_INDI:
+        if scope == "mine":
+            rows = db.get_row_data(DB_TASK, tb_name, {"owner": user["id"]})
+        elif scope == "collab":
+            rows = db.get_row_data(DB_TASK, tb_name, {"all": "all"})
+            rows = rows[
+                rows["co-worker"].map(lambda value: user["id"] in _coworker_ids(value))
+            ]
+        elif admin_view and _is_admin(user):
+            # 관리자 보기 체크: 전체 과제 목록을 조회 대상으로 합니다.
+            rows = db.get_row_data(DB_TASK, tb_name, {"all": "all"})
+        else:
+            # 기본(관리자 보기 체크 해제)/일반 사용자:
+            # 담당자이거나 협력자인 과제만 봅니다.
+            rows = db.get_row_data(DB_TASK, tb_name, {"all": "all"})
+            owner_mask = rows["owner"].map(lambda value: str(value or "") == user["id"])
+            collab_mask = rows["co-worker"].map(
+                lambda value: user["id"] in _coworker_ids(value)
+            )
+            rows = rows[owner_mask | collab_mask]
+        if bucket_statuses is not None:
+            rows = rows[rows["status"].isin(bucket_statuses)]
     else:
-        conditions = {"all": "all"}
+        rows = db.get_row_data(DB_TASK, tb_name, {"all": "all"})
 
-    rows = db.get_row_data(DB_TASK, tb_name, conditions)
     items: list[dict[str, Any]] = []
     for record in rows.to_dict(orient="records"):
         # row_id는 화면에서 행을 구분하는 키이므로 정수로 맞춰줍니다.
@@ -233,6 +343,7 @@ async def task_indi_summary(request: Request):
     - doing: 그 범위 중 상태가 진행중(doing)인 개수
     - ready_notset: 시작전(ready)/미설정(notset)인 개수
     - hold_drop: 보류(hold)/취소(drop)인 개수
+    - comp: 그 범위 중 상태가 완료(comp)인 개수
 
     협업 개수는 목록 API가 일반 사용자에게 본인 과제만 내려주는 것과
     달리, 전체 과제에서 공동 작업자 필드를 검사해 서버가 셉니다.
@@ -241,28 +352,15 @@ async def task_indi_summary(request: Request):
     db = request.app.state.db
     uid = user["id"]
 
-    # 상태 코드를 썸네일 칸으로 묶습니다. (완료(comp)는 칸이 없어 집계하지 않음)
-    STATUS_BUCKETS = {
-        "doing": "doing",
-        "ready": "ready_notset",
-        "notset": "ready_notset",
-        "hold": "hold_drop",
-        "drop": "hold_drop",
-    }
-
     def empty_group() -> dict[str, int]:
-        return {"total": 0, "doing": 0, "ready_notset": 0, "hold_drop": 0}
+        return {"total": 0, "doing": 0, "ready_notset": 0, "hold_drop": 0, "comp": 0}
 
     rows = db.get_row_data(DB_TASK, TB_TASK_INDI, {"all": "all"})
     summary = {"mine": empty_group(), "collab": empty_group()}
     for record in rows.to_dict(orient="records"):
         status = str(record.get("status", "") or "")
         bucket = STATUS_BUCKETS.get(status, "")
-        coworkers = {
-            part.strip()
-            for part in str(record.get("co-worker", "") or "").split(",")
-            if part.strip()
-        }
+        coworkers = _coworker_ids(record.get("co-worker"))
         if str(record.get("owner", "") or "") == uid:
             summary["mine"]["total"] += 1
             if bucket:
@@ -272,6 +370,412 @@ async def task_indi_summary(request: Request):
             if bucket:
                 summary["collab"][bucket] += 1
     return summary
+
+
+# ---------- 과제 대시보드 ----------
+
+# 위험 신호 규칙(우선순위 순서)과 화면에 보여줄 이름.
+# 과제 하나에 여러 신호가 걸릴 수 있으며, 검토 목록은 이 순서로 정렬합니다.
+RISK_RULES = [
+    ("overdue", "기한 초과"),
+    ("sub_overdue", "서브아이템 기한 초과"),
+    ("not_started", "시작 지연"),
+    ("stalled", "업데이트 정체"),
+    ("hold", "보류 중"),
+]
+RISK_ORDER = {code: index for index, (code, _) in enumerate(RISK_RULES)}
+
+# 상태=진행중(doing) 과제에서 이 일수보다 오래 업데이트가 없으면 "정체"로 봅니다.
+STALLED_DAYS = 14
+# 검토 목록/예정 일정에서 최대 보여줄 개수입니다.
+RISK_LIMIT = 100
+UPCOMING_LIMIT = 15
+
+
+def _parse_board_date(value: Any):
+    """YYYY-MM-DD 형식 문자열을 date로 변환합니다. 빈값/형식 오류는 None."""
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        return datetime.strptime(text[:10], "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+def _board_risk_reasons(
+    record: dict[str, Any], subs: list[dict[str, Any]], today
+) -> list[dict[str, Any]]:
+    """과제 한 건의 위험 신호를 규칙 순서대로 계산합니다.
+
+    - 기한 초과: 목표 종료일이 지났는데 아직 완료/취소가 아닌 과제
+    - 서브아이템 기한 초과: 진행/시작전 과제에서 끝내지 않은 서브아이템의 목표 종료일 초과
+    - 시작 지연: 시작전/미설정 상태인데 목표 시작일이 지난 과제
+    - 업데이트 정체: 진행중 상태인데 updated_at이 STALLED_DAYS일 초과된 경우
+    - 보류 중: 상태=보류(hold)
+    """
+    reasons: list[dict[str, Any]] = []
+    status = str(record.get("status") or "")
+    target_s = _parse_board_date(record.get("target_sDate"))
+    target_e = _parse_board_date(record.get("target_eDate"))
+
+    sub_overdue = 0
+    if status in ("doing", "ready", "notset"):
+        for sub in subs:
+            sub_e = _parse_board_date(sub.get("target_eDate"))
+            if (
+                sub_e
+                and sub_e < today
+                and str(sub.get("item_status") or "") not in ("comp", "drop")
+            ):
+                sub_overdue += 1
+
+    flags = {
+        "overdue": status not in ("comp", "drop") and bool(target_e and target_e < today),
+        "sub_overdue": sub_overdue > 0,
+        "not_started": status in ("ready", "notset") and bool(target_s and target_s <= today),
+        "stalled": False,
+        "hold": status == "hold",
+    }
+    if status == "doing":
+        updated = _parse_board_date(record.get("updated_at"))
+        flags["stalled"] = bool(updated and (today - updated).days > STALLED_DAYS)
+
+    for code, name in RISK_RULES:
+        if flags.get(code):
+            item = {"code": code, "name": name}
+            if code == "sub_overdue":
+                item["count"] = sub_overdue
+            reasons.append(item)
+    return reasons
+
+
+@router.get("/api/board")
+async def task_board_data(request: Request):
+    """과제 대시보드 데이터를 역할과 연도별로 집계해 반환합니다.
+
+    대상 범위: 관리자는 전체 과제, 구성원은 담당자(owner) 또는
+    공동작업자(co-worker)로 포함된 과제(개인 과제 화면의 기본 범위와 동일).
+    member 파라미터로 특정 구성원(담당 과제만) 범위로 좁힐 수 있으며,
+    남의 범위는 관리자만, 본인 범위는 누구나 볼 수 있습니다(구성원 상세 화면용).
+
+    반환 키:
+    - today/year/years/role: 기준일, 선택 연도, 선택 가능한 연도, 역할
+    - member_id/member_name: member 파라미터로 좁힌 경우 대상 구성원
+    - kpis: 상태별 개수, 완료율, 위험 개수, 서브아이템 완료율
+    - status_dist/category_dist/monthly_comp: 차트용 집계
+    - risks: 위험 신호가 걸린 과제 목록(신호 우선순위 순)
+    - members: 관리자 전용 구성원별 업무량(과제 0건 사용자도 포함)
+    - upcoming: 오늘 이후 시작하는 과제/서브아이템(가까운 순, 최대 UPCOMING_LIMIT개)
+    """
+    user = _current_user(request)
+    db = request.app.state.db
+    uid = user["id"]
+    admin = _is_admin(user)
+    today = datetime.now().date()
+
+    rows = db.get_row_data(DB_TASK, TB_TASK_INDI, {"all": "all"})
+    records = rows.to_dict(orient="records")
+
+    # 연도 선택: 쿼리(year) > 목표년도 파라미터 > 데이터에 있는 최댓값 순으로 결정합니다.
+    years = sorted(
+        {
+            str(record.get("year") or "").strip()
+            for record in records
+            if str(record.get("year") or "").strip()
+        }
+    )
+    target_year = _get_param_value(db, "target_year")
+    year = request.query_params.get("year", "").strip()
+    if not year:
+        year = target_year if target_year in years else (years[-1] if years else "")
+    if years and year not in years:
+        year = years[-1]
+
+    # 사용자 이름 매핑(표시용)
+    user_rows = db.get_row_data(DB_USER, TB_USER_LIST, {"all": "all"})
+    names: dict[str, str] = {}
+    for record in user_rows.to_dict(orient="records"):
+        user_id = str(record.get("id", ""))
+        if user_id:
+            names[user_id] = str(record.get("name", ""))
+
+    # 선택 연도의 전체 과제(구성원별 집계와 member 범위 검사에 쓰이는 기준 집합)
+    year_records = [
+        record for record in records
+        if str(record.get("year") or "").strip() == year
+    ]
+
+    # member 파라미터: 특정 구성원의 담당 과제만 봅니다(남은 범위 관리자는 전체).
+    member_id = request.query_params.get("member", "").strip()
+    member_name = ""
+    if member_id:
+        if member_id != uid and not admin:
+            raise HTTPException(
+                status_code=403, detail="다른 구성원의 대시보드는 관리자만 볼 수 있습니다."
+            )
+        member_name = names.get(member_id, member_id)
+
+    # 대상 과제: member 범위 > 역할 범위(관리자=전체, 구성원=담당/협력) 순으로 결정
+    if member_id:
+        scoped = [
+            record for record in year_records
+            if str(record.get("owner") or "") == member_id
+        ]
+    elif admin:
+        scoped = year_records
+    else:
+        scoped = [
+            record for record in year_records
+            if str(record.get("owner") or "") == uid
+            or uid in _coworker_ids(record.get("co-worker"))
+        ]
+
+    # 서브아이템은 task_no별로 묶어 씁니다(분포/위험/예정 집계용).
+    with closing(db.get_db(DB_TASK)) as connection:
+        sub_rows = connection.execute(
+            'SELECT "task_no", "item_name", "item_status", '
+            '"target_sDate", "target_eDate" '
+            'FROM "task_sub"'
+        ).fetchall()
+    subs_by_task: dict[str, list[dict[str, Any]]] = {}
+    for row in sub_rows:
+        subs_by_task.setdefault(str(row["task_no"] or ""), []).append(dict(row))
+
+    # 상태별 개수와 KPI
+    status_counts = {code: 0 for code in STATUS if code}
+    for record in scoped:
+        status = str(record.get("status") or "")
+        if status in status_counts:
+            status_counts[status] += 1
+    total = len(scoped)
+    comp_count = status_counts["comp"]
+    comp_rate = round(comp_count * 100 / total) if total else 0
+
+    # 서브아이템 완료율: 취소(drop)는 분모에서 제외(과제 진행률 규칙과 동일)
+    sub_total = sub_comp = 0
+    for record in scoped:
+        for sub in subs_by_task.get(str(record.get("task_no") or ""), []):
+            sub_status = str(sub.get("item_status") or "")
+            if sub_status == "drop":
+                continue
+            sub_total += 1
+            if sub_status == "comp":
+                sub_comp += 1
+    sub_rate = round(sub_comp * 100 / sub_total) if sub_total else 0
+
+    # 위험 신호: 검토 목록(신호 규칙 우선순위 순, 같은 신호면 목표 종료일 빠른 순)
+    risks: list[dict[str, Any]] = []
+    for record in scoped:
+        task_no = str(record.get("task_no") or "")
+        reasons = _board_risk_reasons(record, subs_by_task.get(task_no, []), today)
+        if not reasons:
+            continue
+        owner = str(record.get("owner") or "")
+        target_e = _parse_board_date(record.get("target_eDate"))
+        risks.append(
+            {
+                "row_id": int(record["row_id"]),
+                "task_no": task_no,
+                "subject": str(record.get("subject") or ""),
+                "owner": owner,
+                "owner_name": names.get(owner, owner),
+                "status": str(record.get("status") or ""),
+                "progress": str(record.get("progress") or ""),
+                "target_sDate": str(record.get("target_sDate") or ""),
+                "target_eDate": str(record.get("target_eDate") or ""),
+                "reasons": reasons,
+                # 정렬 키: 첫 신호의 규칙 우선순위, 같은 신호면 목표 종료일 빠른 순
+                # (목표 종료일이 없으면 가장 뒤로)
+                "_sort": (
+                    RISK_ORDER.get(reasons[0]["code"], len(RISK_RULES)),
+                    target_e or datetime.max.date(),
+                ),
+            }
+        )
+    risks.sort(key=lambda item: item.pop("_sort"))
+    risk_total = len(risks)
+    risks = risks[:RISK_LIMIT]
+
+    # 대분류별 과제 분포(완료/미완 스택)
+    category_map: dict[str, dict[str, int]] = {}
+    for record in scoped:
+        category = str(record.get("eff_level1") or "").strip() or "(미지정)"
+        entry = category_map.setdefault(category, {"total": 0, "comp": 0})
+        entry["total"] += 1
+        if str(record.get("status") or "") == "comp":
+            entry["comp"] += 1
+    category_dist = [
+        {"name": name, "total": entry["total"], "comp": entry["comp"]}
+        for name, entry in sorted(category_map.items(), key=lambda kv: -kv[1]["total"])
+    ]
+
+    # 월별 완료 추이: 실적 종료일(없으면 업데이트일)이 선택 연도인 완료 과제
+    year_int = int(year) if year.isdigit() else None
+    monthly_comp = []
+    if year_int:
+        monthly = {f"{year_int}-{month:02d}": 0 for month in range(1, 13)}
+        for record in scoped:
+            if str(record.get("status") or "") != "comp":
+                continue
+            done_date = _parse_board_date(record.get("result_eDate")) or _parse_board_date(
+                record.get("updated_at")
+            )
+            if done_date and done_date.year == year_int:
+                key = done_date.isoformat()[:7]
+                if key in monthly:
+                    monthly[key] += 1
+        monthly_comp = [{"month": key, "count": value} for key, value in monthly.items()]
+
+    # 구성원별 업무량(관리자 전용): 과제 0건 사용자도 포함해 등록 공백을 보여줍니다.
+    # member 범위와 무관하게 항상 연도 전체 과제로 집계해 셀렉터에서 일관되게 씁니다.
+    members: list[dict[str, Any]] = []
+    if admin:
+        per_user: dict[str, dict[str, Any]] = {}
+        for record in year_records:
+            owner = str(record.get("owner") or "")
+            if not owner:
+                continue
+            stats = per_user.setdefault(
+                owner,
+                {"counts": {code: 0 for code in STATUS if code},
+                 "progress": [], "risk": 0, "collab": 0, "last_updated": ""},
+            )
+            status = str(record.get("status") or "")
+            if status in stats["counts"]:
+                stats["counts"][status] += 1
+            progress_text = str(record.get("progress") or "").strip()
+            if progress_text:
+                try:
+                    stats["progress"].append(float(progress_text))
+                except ValueError:
+                    pass
+            updated = str(record.get("updated_at") or "")
+            if updated > stats["last_updated"]:
+                stats["last_updated"] = updated
+        # 협력자 집계: 공동작업자로 참여한 과제 수
+        for record in year_records:
+            for coworker in _coworker_ids(record.get("co-worker")):
+                stats = per_user.setdefault(
+                    coworker,
+                    {"counts": {code: 0 for code in STATUS if code},
+                     "progress": [], "risk": 0, "collab": 0, "last_updated": ""},
+                )
+                stats["collab"] += 1
+        # 위험 신호 집계: 소유자별로 신호가 걸린 과제 수를 셉니다.
+        risk_owner_counts: dict[str, int] = {}
+        for record in year_records:
+            task_no = str(record.get("task_no") or "")
+            if _board_risk_reasons(record, subs_by_task.get(task_no, []), today):
+                owner = str(record.get("owner") or "")
+                if owner:
+                    risk_owner_counts[owner] = risk_owner_counts.get(owner, 0) + 1
+
+        for record in user_rows.to_dict(orient="records"):
+            user_id = str(record.get("id", ""))
+            if not user_id:
+                continue
+            stats = per_user.get(user_id, {"counts": {}, "progress": [], "collab": 0, "last_updated": ""})
+            counts = stats["counts"]
+            progress_values = stats["progress"]
+            members.append(
+                {
+                    "id": user_id,
+                    "name": str(record.get("name") or ""),
+                    "total": sum(counts.values()),
+                    "notset": counts.get("notset", 0),
+                    "ready": counts.get("ready", 0),
+                    "doing": counts.get("doing", 0),
+                    "comp": counts.get("comp", 0),
+                    "hold": counts.get("hold", 0),
+                    "drop": counts.get("drop", 0),
+                    "avg_progress": round(sum(progress_values) / len(progress_values))
+                    if progress_values
+                    else 0,
+                    "collab": stats["collab"],
+                    "risk": risk_owner_counts.get(user_id, 0),
+                    "last_updated": stats["last_updated"][:10] if stats["last_updated"] else "",
+                }
+            )
+        # 위험 신호가 많은 구성원부터(코칭 대상), 그다음 과제가 많은 순
+        members.sort(key=lambda item: (-item["risk"], -item["total"], item["name"]))
+
+    # 앞으로 예정된 일정: 오늘 이후에 시작하는 과제/서브아이템(완료·취소 제외)
+    upcoming: list[dict[str, Any]] = []
+    for record in scoped:
+        if str(record.get("status") or "") in ("comp", "drop"):
+            continue
+        task_no = str(record.get("task_no") or "")
+        owner = str(record.get("owner") or "")
+        target_s = _parse_board_date(record.get("target_sDate"))
+        if target_s and target_s >= today:
+            upcoming.append(
+                {
+                    "date": target_s.isoformat(),
+                    "d_day": (target_s - today).days,
+                    "type": "task",
+                    "name": str(record.get("subject") or ""),
+                    "parent": "",
+                    "owner": owner,
+                    "owner_name": names.get(owner, owner),
+                    "status": str(record.get("status") or ""),
+                }
+            )
+        for sub in subs_by_task.get(task_no, []):
+            sub_status = str(sub.get("item_status") or "")
+            if sub_status in ("comp", "drop"):
+                continue
+            sub_s = _parse_board_date(sub.get("target_sDate"))
+            if sub_s and sub_s >= today:
+                upcoming.append(
+                    {
+                        "date": sub_s.isoformat(),
+                        "d_day": (sub_s - today).days,
+                        "type": "sub",
+                        "name": str(sub.get("item_name") or ""),
+                        "parent": str(record.get("subject") or ""),
+                        "owner": owner,
+                        "owner_name": names.get(owner, owner),
+                        "status": sub_status,
+                    }
+                )
+    upcoming.sort(key=lambda item: (item["date"], item["type"] != "task"))
+    upcoming = upcoming[:UPCOMING_LIMIT]
+
+    status_dist = [
+        {"code": code, "name": label, "count": status_counts.get(code, 0)}
+        for code, label in STATUS.items()
+        if code
+    ]
+
+    return {
+        "today": today.isoformat(),
+        "year": year,
+        "years": years,
+        "role": "admin" if admin else "member",
+        "member_id": member_id,
+        "member_name": member_name,
+        "kpis": {
+            "total": total,
+            "notset": status_counts["notset"],
+            "ready": status_counts["ready"],
+            "doing": status_counts["doing"],
+            "comp": comp_count,
+            "hold": status_counts["hold"],
+            "drop": status_counts["drop"],
+            "comp_rate": comp_rate,
+            "risk": risk_total,
+            "sub_total": sub_total,
+            "sub_comp": sub_comp,
+            "sub_rate": sub_rate,
+        },
+        "status_dist": status_dist,
+        "category_dist": category_dist,
+        "monthly_comp": monthly_comp,
+        "risks": risks,
+        "members": members,
+        "upcoming": upcoming,
+    }
 
 
 @router.get("/api/eff_levels")
@@ -739,6 +1243,93 @@ async def get_sub_items(row_id: int, request: Request):
         for row in rows
     ]
     return {"items": items}
+
+
+@router.get("/api/task_indi/kanban_rows")
+async def kanban_table_rows(request: Request):
+    """task_no 목록에 대한 칸반 테이블 행을 반환합니다(과제+서브아이템 한 번에).
+
+    칸반 테이블 생성기(task_kanban_table.js)가 task_no 목록으로 요청합니다.
+    조회 범위는 과제 목록 API와 동일한 규칙(관리자=전체, 구성원=담당/협력)을
+    따르며, 존재하지 않거나 범위 밖의 task_no는 not_found 목록으로 돌려줍니다.
+    각 과제에는 해당 task_no의 서브아이템(task_sub)이 item_no 순서로 포함됩니다.
+    """
+    user = _current_user(request)
+    tb_name, _ = _resolve_table("task_indi")
+    db = request.app.state.db
+
+    # task_no 목록: 반복 쿼리 파라미터(task_no=a&task_no=b)와
+    # 쉼표 구분 단일 파라미터(task_no=a,b) 모두 받습니다.
+    task_nos: list[str] = []
+    for raw in request.query_params.getlist("task_no"):
+        for part in str(raw).split(","):
+            value = part.strip()
+            if value and value not in task_nos:
+                task_nos.append(value)
+    if not task_nos:
+        raise HTTPException(status_code=400, detail="task_no를 1개 이상 제공하세요.")
+    if len(task_nos) > 200:
+        raise HTTPException(
+            status_code=400, detail="한 번에 최대 200개 과제까지 조회할 수 있습니다."
+        )
+
+    placeholders = ", ".join("?" for _ in task_nos)
+    params = tuple(task_nos)
+    with closing(db.get_db(DB_TASK)) as connection:
+        rows = connection.execute(
+            f'SELECT "row_id", "task_no", "subject", "status", "owner", "co-worker", '
+            '"target_sDate", "target_eDate", "result_sDate", "result_eDate" '
+            f'FROM "{tb_name}" WHERE "task_no" IN ({placeholders})',
+            params,
+        ).fetchall()
+        sub_rows = connection.execute(
+            f'SELECT "task_no", "item_no", "item_name", "item_status", '
+            '"target_sDate", "target_eDate", "result_sDate", "result_eDate" '
+            f'FROM "{TB_TASK_SUB}" WHERE "task_no" IN ({placeholders}) '
+            'ORDER BY CAST("item_no" AS INTEGER), "row_id"',
+            params,
+        ).fetchall()
+
+    # 서브아이템을 task_no별로 묶습니다(행 구성 시 사용).
+    subs_by_task: dict[str, list[dict[str, Any]]] = {}
+    for row in sub_rows:
+        subs_by_task.setdefault(str(row["task_no"] or ""), []).append(
+            {
+                "item_no": str(row["item_no"] or ""),
+                "item_name": str(row["item_name"] or ""),
+                "item_status": str(row["item_status"] or ""),
+                "target_sDate": str(row["target_sDate"] or ""),
+                "target_eDate": str(row["target_eDate"] or ""),
+                "result_sDate": str(row["result_sDate"] or ""),
+                "result_eDate": str(row["result_eDate"] or ""),
+            }
+        )
+
+    admin = _is_admin(user)
+    uid = str(user["id"])
+    found: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        task_no = str(row["task_no"] or "")
+        # 범위 검사: 구성원은 담당/협력 과제만 봅니다(목록 API와 같은 규칙).
+        if not admin and str(row["owner"] or "") != uid \
+                and uid not in _coworker_ids(row["co-worker"]):
+            continue
+        found[task_no] = {
+            "row_id": int(row["row_id"]),
+            "task_no": task_no,
+            "subject": str(row["subject"] or ""),
+            "status": str(row["status"] or ""),
+            "target_sDate": str(row["target_sDate"] or ""),
+            "target_eDate": str(row["target_eDate"] or ""),
+            "result_sDate": str(row["result_sDate"] or ""),
+            "result_eDate": str(row["result_eDate"] or ""),
+            "sub_items": subs_by_task.get(task_no, []),
+        }
+
+    # 요청 목록 순서를 보존합니다: 찾지 못한/범위 밖의 task_no는 not_found로.
+    items = [found[task_no] for task_no in task_nos if task_no in found]
+    not_found = [task_no for task_no in task_nos if task_no not in found]
+    return {"items": items, "not_found": not_found}
 
 
 @router.post("/api/{table}/delete")

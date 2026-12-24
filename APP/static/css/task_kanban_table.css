@@ -1,0 +1,322 @@
+/* 칸반 테이블(task_kanban_table.js) 전용 스타일입니다.
+   읽기 전용 미니 간트 차트입니다.
+   - 월/주차 표시줄은 컬럼제목(thead) 부분에 한 번만 만들어 상단에 고정합니다:
+     월 표시줄(22px) + 주차 표시줄(월요일 시작 주 교차 블록 + 월요일 눈금).
+   - 본문 행의 차트 셀에는 바(계획·실행)와 본문 그리드(일 슬릿/월 경계선/레인
+     구분선)만 있습니다 — 차트 기하학은 간트 차트 생성기(task_gantt.css)와
+     같은 체계입니다: 하루 칸 2px 고정.
+   - thead는 sticky로 상단 고정 — 패널에 최대 높이(--tkb-panel-max-h)를 주면
+     세로 스크롤 시에도 월/주차 표시줄이 상단에 붙어 있습니다.
+   - 상태 칩 색은 과제 대시보드의 tb-chip 체계와 동일합니다. */
+
+/* ---------- 컴포넌트 자체 box-sizing 선언 ----------
+   헤더 월칸(.tkb-month)의 너비에는 테두리/패딩이 포함돼야 합니다.
+   호스트 페이지의 전역 box-sizing 설정과 무관하게 픽셀 단위로
+   정확히 그리도록 패널 안의 모든 요소에 border-box를 강제합니다.
+   (border-box가 아니면 월칸마다 테두리 1px + 패딩이 더해져
+    헤더 월 경계선과 본문 월 경계선(mline)이 월마다 어긋납니다) */
+.tkb-panel,
+.tkb-panel *,
+.tkb-panel *::before,
+.tkb-panel *::after {
+  box-sizing: border-box;
+}
+
+.tkb-panel {
+  margin-top: 16px;
+  padding: 12px 16px 16px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #d8dada);
+  border-radius: 10px;
+  /* 차트가 넓으면 가로 스크롤로 보완합니다. */
+  overflow: auto;
+  /* 패널에 최대 높이를 주면 내부 세로 스크롤이 생기고, 헤더의 sticky 고정
+     (월/주차 표시줄)이 동작합니다. 예: .tkb-panel { --tkb-panel-max-h: 70vh; } */
+  max-height: var(--tkb-panel-max-h, none);
+}
+
+.tkb-empty {
+  margin: 8px 4px;
+  color: var(--muted, #667085);
+  font-size: 12px;
+}
+
+/* ---------- 테이블 ----------
+   sticky 헤더를 위해 border-collapse: separate + border-spacing: 0 을 씁니다.
+   (collapse에서는 sticky 셀의 테두리가 스크롤 시 사라짐)
+   셀에는 오른쪽/아래 테두리만, 표 전체에는 왼쪽/위 테두리를 줘
+   1px 격자 모양을 유지합니다. */
+.tkb-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: max-content;
+  font-size: 12px;
+  color: var(--ink, #1d1d1d);
+  border-left: 1px solid var(--line, #d8dada);
+  border-top: 1px solid var(--line, #d8dada);
+}
+
+.tkb-table th,
+.tkb-table td {
+  border-right: 1px solid var(--line, #d8dada);
+  border-bottom: 1px solid var(--line, #d8dada);
+  padding: 6px 8px;
+  vertical-align: middle;
+}
+
+/* 컬럼제목(thead): 목록 스크롤 시 상단에 고정됩니다.
+   차트 컬럼제목 안에는 월/주차 표시줄이 들어갑니다. */
+.tkb-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 6; /* 행의 바(z-index 3)보다 위에 오도록 */
+  background: #f7f9fc;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.tkb-th-title { min-width: 220px; max-width: 340px; }
+.tkb-th-status { width: 86px; }
+.tkb-th-dates { min-width: 200px; }
+
+/* ---------- 제목 셀: 과제 제목(서브항목은 번호+들여쓰기) ---------- */
+.tkb-cell-title {
+  min-width: 220px;
+  max-width: 340px;
+}
+
+.tkb-subject {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.tkb-task-no {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted, #667085);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.tkb-row-sub .tkb-cell-title {
+  padding-left: 22px; /* 서브항목 들여쓰기 */
+}
+
+.tkb-sub-num {
+  display: inline-block;
+  min-width: 18px;
+  margin-right: 4px;
+  text-align: right;
+  color: var(--muted, #667085);
+  font-weight: 700;
+}
+
+.tkb-row-sub .tkb-subject {
+  display: inline;
+  font-weight: 400;
+}
+
+/* ---------- 상태 칩 ---------- */
+.tkb-cell-status {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.tkb-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tkb-chip-notset { background: rgba(148, 163, 184, 0.18); color: #64748b; }
+.tkb-chip-ready { background: rgba(96, 165, 250, 0.16); color: #2563eb; }
+.tkb-chip-doing { background: rgba(37, 99, 235, 0.12); color: #1d4ed8; }
+.tkb-chip-comp { background: rgba(22, 163, 74, 0.12); color: #15803d; }
+.tkb-chip-hold { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+.tkb-chip-drop { background: rgba(239, 68, 68, 0.12); color: #b91c1c; }
+
+/* ---------- 날짜정보: 계획/실행 2행 ---------- */
+.tkb-cell-dates {
+  white-space: nowrap;
+}
+
+.tkb-date-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tkb-date-row + .tkb-date-row {
+  margin-top: 3px;
+}
+
+.tkb-date-label {
+  flex: 0 0 auto;
+  width: 24px;
+  font-weight: 700;
+  color: var(--ink, #1d1d1d);
+}
+
+.tkb-date-value {
+  color: var(--muted, #475467);
+}
+
+/* 서브항목 행: 메인 행과 구분되는 옅은 배경 */
+.tkb-row-sub td {
+  background: #fbfcfe;
+}
+
+/* 찾지 못한 task_no 행 */
+.tkb-row-missing td {
+  background: #fff7f6;
+  color: #b42318;
+  text-align: center;
+}
+
+.tkb-missing-no {
+  font-weight: 700;
+}
+
+/* ---------- 차트 컬럼제목 안의 월/주차 표시줄(상단 고정) ---------- */
+.tkb-th-chart {
+  padding: 0; /* 차트 헤더 요소가 자체 영역을 관리합니다. */
+  vertical-align: top;
+  text-align: left;
+  background: #f7f9fc;
+}
+
+.tkb-chart-head-title {
+  padding: 6px 8px;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* 월 표시줄: 회색 bands + 월 제목.
+   너비(width)에는 테두리/패딩이 포함된다(border-box — 위 범위 선언 참고):
+   칸의 왼쪽 테두리 = 월 경계선이 되고, 경계 위치는 정확히
+   (그 월까지의 누적 일수 x DAY_W)가 되어 본문 월 경계선(mline)과 일치한다. */
+.tkb-chart-months {
+  display: flex;
+  height: 22px;
+  background: #d9dde3;
+  border-bottom: 1px solid #2b2b2b;
+}
+
+.tkb-month {
+  flex: 0 0 auto;
+  border-left: 1px solid #2b2b2b;
+  padding: 0 4px;
+  line-height: 21px;
+  font-size: 11px;
+  color: #1d1d1d;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.tkb-chart-months .tkb-month:first-child {
+  border-left: none;
+}
+
+/* 주차 표시줄: 월요일 시작 주(월~일) 기준 교차 채운 블록 + 월요일 눈금.
+   간트 차트의 주 눈금줄과 같은 규칙 — 높이는 --tkb-week-h 로 조절합니다. */
+.tkb-chart-weeks {
+  position: relative;
+  height: var(--tkb-week-h, 8px);
+  overflow: hidden;
+}
+
+.tkb-week-block {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #cfe2f3;
+}
+
+.tkb-week-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #39648f;
+}
+
+/* ---------- 행 차트: 본문 그리드 + 계획/실행 바만 ----------
+   (월/주차 표시줄은 위 헤더에 고정되어 행에는 없습니다) */
+.tkb-cell-chart {
+  padding: 0; /* 차트 요소가 자체 영역을 관리합니다. */
+}
+
+/* 차트 본문: 하루 슬릿(2px마다 1px 선) 배경 + 레인 2개 높이 */
+.tkb-chart-body {
+  position: relative;
+  height: 44px; /* LANE_H(22px) x 2 */
+  background-image: repeating-linear-gradient(
+    to right,
+    #e8edf3 0 1px,
+    transparent 1px 2px
+  );
+}
+
+/* 각 월 1일 검은 세로 선(월 경계선) */
+.tkb-mline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #1d1d1d;
+}
+
+/* 레인 구분선: 계획/실행 경계 */
+.tkb-lane-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22px;
+  height: 1px;
+  background: #d8dada;
+}
+
+/* 계획/실행 바(읽기 전용): 간트 차트 생성기와 동일한 파쇄 패턴 */
+.tkb-bar {
+  position: absolute;
+  border: 1px solid #3f74a8;
+  border-radius: 3px;
+  background: repeating-linear-gradient(
+    45deg,
+    rgb(84 124 158 / 55%) 0 4px,
+    rgb(84 124 158 / 14%) 4px 8px
+  );
+  z-index: 3;
+}
+
+.tkb-bar-exec {
+  border-color: #b4483f;
+  background: repeating-linear-gradient(
+    45deg,
+    rgb(196 50 50 / 55%) 0 4px,
+    rgb(196 50 50 / 14%) 4px 8px
+  );
+}
+
+/* 미설정(맨 좌측): 파쇄 패턴 없이 회색 단정 모양 */
+.tkb-bar.is-idle {
+  border-color: #b6bec9;
+  border-style: dashed;
+  background: #eef1f5;
+}
+
+/* 보류/취소 상태: 바 채도를 무채색으로 낮춥니다. */
+.tkb-bar.is-hold:not(.is-idle) {
+  border-color: #98a0aa;
+  background: repeating-linear-gradient(
+    45deg,
+    rgb(122 130 140 / 50%) 0 4px,
+    rgb(122 130 140 / 12%) 4px 8px
+  );
+}
