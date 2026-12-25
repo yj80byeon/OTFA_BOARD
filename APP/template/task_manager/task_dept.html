@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}부서 과제 관리 - Python 스케줄러{% endblock %}
-{% block styles %}<link rel="stylesheet" href="/static/css/task_manager.css">{% endblock %}
-{% block scripts %}<script src="/static/js/task_manager.js" defer></script>{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/task_manager.css?v=3">
+<link rel="stylesheet" href="/static/css/tm_fullscreen_area.css?v=17">{% endblock %}
+{% block scripts %}<script src="/static/js/task_manager.js?v=10" defer></script>{% endblock %}
 {% block content %}
 <section class="page-heading">
   <div>
@@ -42,23 +43,49 @@
       </div>
       <div class="tm-toolbar-buttons">
 
-        <!-- 모드 표시줄 + 페이지 네비게이션: 툴바 행 안에 배치(개인 화면과 동일) -->
+        <!-- 모드 표시줄: 페이저 내비게이션 삭제, 월/분기 컬럼 토글 버튼세트 배치
+             (참고폴더/버튼형식.png 참고): [실적보이기] 마스터 토글 +
+             분기별 [분기 라벨 / 월 버튼 3개] 2행 그룹.
+             눌러짐(is-on) 상태 = 해당 컬럼이 표에 보이는 상태. -->
         <div class="tm-mode-bar">
-          <nav class="tm-pager" aria-label="페이지 네비게이션">
-            <label class="tm-pager-size">
-              행수
-              <select id="tm-page-size" aria-label="페이지별 보여질 행 수">
-                <option value="5" selected>5</option>
-                <option value="10">10</option>
-                <option value="20">20</option>
-              </select>
-            </label>
-            <button type="button" class="tm-pager-btn" id="tm-page-first">처음</button>
-            <button type="button" class="tm-pager-btn" id="tm-page-prev">앞</button>
-            <span class="tm-pager-numbers" id="tm-page-numbers"></span>
-            <button type="button" class="tm-pager-btn" id="tm-page-next">뒤</button>
-            <button type="button" class="tm-pager-btn" id="tm-page-last">마지막</button>
-          </nav>
+          <div class="tm-col-toggle" id="tm-col-toggle" role="group" aria-label="월/분기 컬럼 보이기">
+            <button type="button" class="tm-ct-master" aria-pressed="false">실적보기</button>
+            <div class="tm-ct-group">
+              <button type="button" class="tm-ct-quarter" data-quarter="1" aria-pressed="false">1Q</button>
+              <div class="tm-ct-months">
+                <button type="button" class="tm-ct-month" data-month="1" aria-pressed="false">1월</button>
+                <button type="button" class="tm-ct-month" data-month="2" aria-pressed="false">2월</button>
+                <button type="button" class="tm-ct-month" data-month="3" aria-pressed="false">3월</button>
+              </div>
+            </div>
+            <div class="tm-ct-group">
+              <button type="button" class="tm-ct-quarter" data-quarter="2" aria-pressed="false">2Q</button>
+              <div class="tm-ct-months">
+                <button type="button" class="tm-ct-month" data-month="4" aria-pressed="false">4월</button>
+                <button type="button" class="tm-ct-month" data-month="5" aria-pressed="false">5월</button>
+                <button type="button" class="tm-ct-month" data-month="6" aria-pressed="false">6월</button>
+              </div>
+            </div>
+            <div class="tm-ct-group">
+              <button type="button" class="tm-ct-quarter" data-quarter="3" aria-pressed="false">3Q</button>
+              <div class="tm-ct-months">
+                <button type="button" class="tm-ct-month" data-month="7" aria-pressed="false">7월</button>
+                <button type="button" class="tm-ct-month" data-month="8" aria-pressed="false">8월</button>
+                <button type="button" class="tm-ct-month" data-month="9" aria-pressed="false">9월</button>
+              </div>
+            </div>
+            <div class="tm-ct-group">
+              <button type="button" class="tm-ct-quarter" data-quarter="4" aria-pressed="false">4Q</button>
+              <div class="tm-ct-months">
+                <button type="button" class="tm-ct-month" data-month="10" aria-pressed="false">10월</button>
+                <button type="button" class="tm-ct-month" data-month="11" aria-pressed="false">11월</button>
+                <button type="button" class="tm-ct-month" data-month="12" aria-pressed="false">12월</button>
+              </div>
+            </div>
+            <!-- 간단히보기: 위아래(분기 라벨+월 행)를 통합한 한 칸 버튼, 4Q 뒤.
+                 문구는 상태에 따라 토글(간단히보기 ↔ 자세히보기, applyDeptColumns) -->
+            <button type="button" class="tm-ct-simple" aria-pressed="false">간단히보기</button>
+          </div>
         </div>
 
         <!-- 목표년도 폼: 라벨 클릭 시 [인풋|수정]으로 펼쳐지고, 수정 버튼으로 검증 후
@@ -90,15 +117,80 @@
 
     <p id="tm-message" class="tm-message" role="status" aria-live="polite"></p>
 
-    <!-- 과제 목록 표 -->
-    <section class="tm-table-section" aria-label="과제 목록">
-      <div class="tm-table-wrap">
-        <table class="tm-table" id="tm-table">
-          <thead id="tm-table-head"></thead>
-          <tbody id="tm-table-body"></tbody>
+    <!-- 과제 목록 표 영역: 표를 제거하고 화면을 꽉 채우는 빈 영역으로 대체.
+         (상단 툴바는 그대로 유지하며, 이 영역은 향후 콘텐츠용 자리잡기) -->
+    <div class="tm-fullscreen-area" role="region" aria-label="과제 목록">
+
+      <div class="dept-task-list">
+        <!-- 나의 생각 -->
+        <table class="dept_task-table">
+          <!-- data-col: 컬럼 이름 식별자 — 헤더/데이터 행의 셀에 같은 이름으로 부여됩니다.
+               CSS의 "컬럼 너비 조정" 블록(tm_fullscreen_area.css)과 컬럼별 스타일 분기가
+               이 속성을 키로 사용합니다. -->
+          <thead>
+            <tr>
+              <th rowSpan="2" data-col="line">라인</th>
+              <th rowSpan="2" data-col="sdwt">분임조</th>
+              <th rowSpan="2" data-simple="year" data-col="year">계획연도</th>
+              <th rowSpan="2" data-simple="cre_date" data-col="cre_date">생성일</th>
+              <th colspan="3">Cartegry</th>
+              <th rowSpan="2" data-simple="task_no" data-col="task_no">과제번호</th>
+              <th rowSpan="2" data-col="subject">과제제목</th>
+              <th rowSpan="2" data-col="items">액션 아이템</th>
+              <th rowSpan="2" data-col="priority">중요도</th>
+              <th rowSpan="2" data-col="owner">담당자</th>
+              <th rowSpan="2" data-col="bm">BM</th>
+              <th rowSpan="2" data-col="target">목표</th>
+              <th rowSpan="2" data-col="challenge">도전</th>
+              <th rowSpan="2" data-col="unit">단위</th>
+              <th rowSpan="2" data-col="exec">실적입력</th>
+              <th colspan="3" data-quarter="1">1Q</th>
+              <th colspan="3" data-quarter="2">2Q</th>
+              <th colspan="3" data-quarter="3">3Q</th>
+              <th colspan="3" data-quarter="4">4Q</th>
+              <th rowSpan="2" data-col="status">상태</th>
+              <th rowSpan="2" data-col="progress">진도</th>
+              <th rowSpan="2" data-simple="created_at" data-col="created_at">생성시각</th>
+              <th rowSpan="2" data-simple="updated_at" data-col="updated_at">최종수정시각</th>
+            </tr>
+            <tr>
+              <th data-col="eff1">효과1</th>
+              <th data-col="eff2">효과2</th>
+              <th data-col="eff3">효과3</th>
+              <th data-month="1" data-col="month">1월</th>
+              <th data-month="2" data-col="month">2월</th>
+              <th data-month="3" data-col="month">3월</th>
+              <th data-month="4" data-col="month">4월</th>
+              <th data-month="5" data-col="month">5월</th>
+              <th data-month="6" data-col="month">6월</th>
+              <th data-month="7" data-col="month">7월</th>
+              <th data-month="8" data-col="month">8월</th>
+              <th data-month="9" data-col="month">9월</th>
+              <th data-month="10" data-col="month">10월</th>
+              <th data-month="11" data-col="month">11월</th>
+              <th data-month="12" data-col="month">12월</th>
+            </tr>
+          </thead>
+          <tbody id="tm-task-list">
+            <!-- 빈 행(1행): 헤더의 33개 리프 컬럼과 같은 순서로 빈 td를 배치합니다. -->
+            <tr>
+              <!-- 라인/분임조/계획연도/생성일 -->
+              <td colSpan="8"></td>
+              <td class="button-cell">  
+                <button type="button" class="button button-primary tm-add-dept-item">
+                  <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
+                    fill="currentColor" viewBox="0 0 24 24" >
+                    <!--Boxicons v4.0.0 https://boxicons.com | License  https://docs.boxicons.com/free-->
+                    <path d="M20 8h-4V4c0-1.1-.9-2-2-2h-4c-1.1 0-2 .9-2 2v4H4c-1.1 0-2 .9-2 2v4c0 1.1.9 2 2 2h4v4c0 1.1.9 2 2 2h4c1.1 0 2-.9 2-2v-4h4c1.1 0 2-.9 2-2v-4c0-1.1-.9-2-2-2m0 6h-5c-.55 0-1 .45-1 1v5h-4v-5c0-.55-.45-1-1-1H4v-4h5c.55 0 1-.45 1-1V4h4v5c0 .55.45 1 1 1h5z"></path>
+                  </svg>
+                </button>            
+              </td>
+              <td colSpan="24"></td>
+            </tr>
+          </tbody>
         </table>
       </div>
-    </section>
+    </div>
   </section>
 </div>
 

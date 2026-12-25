@@ -94,6 +94,24 @@ class DBM:
                                 "TEXT NOT NULL DEFAULT ''"
                             )
 
+                    # 스키마 변경으로 컬럼 목록에서 빠진 컬럼을 참조하는 오래된
+                    # 고유 인덱스를 정리합니다. (이 관리자가 만드는 인덱스는
+                    # uq_{테이블}_{컬럼} 이름 규칙을 따르므로 이름으로 판별합니다.)
+                    for index_row in connection.execute(
+                        "SELECT name FROM sqlite_master "
+                        "WHERE type = 'index' AND tbl_name = ?",
+                        (table,),
+                    ).fetchall():
+                        index_name = str(index_row["name"])
+                        index_prefix = f"uq_{table}_"
+                        if not index_name.startswith(index_prefix):
+                            continue
+                        indexed_column = index_name[len(index_prefix):]
+                        if indexed_column not in columns:
+                            connection.execute(
+                                f'DROP INDEX IF EXISTS "{index_name}"'
+                            )
+
                     # 중복되면 안 되는 값에는 SQLite 고유 인덱스를 만듭니다.
                     for unique_column in database["UNIQUE"][table]:
                         connection.execute(

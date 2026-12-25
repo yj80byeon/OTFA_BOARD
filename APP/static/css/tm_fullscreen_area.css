@@ -1,0 +1,460 @@
+/* ===================================================================
+   부서 과제 화면(task_dept) · 전체화면 영역(tm-fullscreen-area) 전용 스타일
+   ===================================================================
+   이 파일은 부서 과제 화면의 전체화면 영역(tm-fullscreen-area)과 그 하위
+   콘텐츠의 레이아웃/서식을 담당하는 "독립 분기" 스타일 파일입니다.
+
+   [분기 목적]
+   - 전체화면 영역의 커스텀은 이 파일에서만 진행하여, 과제 화면의 공용
+     스타일(task_manager.css)과 섞이지 않게 합니다.
+   - 아래 규칙은 모두 :has(.tm-fullscreen-area) 또는 .tm-fullscreen-area
+     로 스코프되어 있으므로 이 영역이 있는 부서 과제 화면에만 적용되고,
+     다른 화면(개인 과제 등)에는 영향을 주지 않습니다.
+
+   [하위 콘텐츠 스타일 작성 규칙]
+   1. tm-fullscreen-area 하위에 추가하는 콘텐츠의 스타일은 모두 이 파일의
+      "2. 영역 콘텐츠" 섹션에 작성합니다.
+   2. 스타일이 외부로 새지 않도록 선택자는 항상 .tm-fullscreen-area 접두사
+      로 스코프합니다.    예: .tm-fullscreen-area .my-widget { ... }
+   =================================================================== */
+
+/* ---------- 1. 영역 레이아웃: 화면 꽉 채우기 ----------
+   페이지에 이 영역이 존재(:has)할 때만 본문/컨테이너/패널을 세로 flex로
+   늘려, 전체화면 영역이 남은 화면을 채우도록 합니다. */
+
+/* 본문 영역을 세로 flex 컨테이너로 만들어 콘텐츠가 남은 높이를 채우게 합니다. */
+.app-shell:has(.tm-fullscreen-area) .app-main {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 상단 바는 원래 높이(54px)를 유지합니다. */
+.app-shell:has(.tm-fullscreen-area) .app-topbar {
+  flex: 0 0 auto;
+}
+
+/* 콘텐츠 영역이 본문 영역의 남은 높이를 채우고 세로 flex 컨테이너가 됩니다. */
+.app-shell:has(.tm-fullscreen-area) .app-main > .container {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 24px; /* 원래 64px 하단 여백을 줄여 화면을 더 꽉 채웁니다. */
+}
+
+/* 제목줄/툴바/메시지는 자연 높이만 차지합니다. */
+.app-shell:has(.tm-fullscreen-area) .page-heading,
+.app-shell:has(.tm-fullscreen-area) .tm-toolbar,
+.app-shell:has(.tm-fullscreen-area) .tm-message {
+  flex: 0 0 auto;
+}
+
+/* 과제 래퍼와 패널이 남은 높이를 물려받습니다. */
+.app-shell:has(.tm-fullscreen-area) .task-manager,
+.app-shell:has(.tm-fullscreen-area) .tm-panel {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* 전체화면 영역 자체: 패널 내부의 남은 공간을 채웁니다.
+   min-height는 flex 사슬이 동작하지 않는 환경(구형 브라우저 등)의 대체 높이입니다. */
+.tm-fullscreen-area {
+  flex: 1 1 auto;
+  min-height: 240px;
+  padding: 10px; /* 하위 콘텐츠가 테두리에 닿지 않도록 기준 여백을 둡니다. */
+  border: 1px solid #e6ebf2;
+  border-radius: 8px;
+  background: #fff;
+}
+
+/* ---------- 2. 영역 콘텐츠 기준 서식 (baseline foundation) ----------
+   tm-fullscreen-area 하위에 넣을 콘텐츠의 "출발점" 서식입니다.
+   모든 선택자는 .tm-fullscreen-area 로 스코프해 외부 유출을 막고,
+   클래스 접두사는 tmf-(tm-fullscreen) 를 사용합니다.
+
+   제공 프레이미티브:
+   - .tmf-grid      위젯을 배치하는 반응형 그리드(남은 폭에 따라 열이 자동 늘어남)
+   - .tmf-card      카드/패널형 위젯 컨테이너
+   - .tmf-card-head 카드 상단 제목줄(왼쪽 제목, 오른쪽 액션)
+   - .tmf-chart     차트/캔버스 래퍼(라이브러리 높이 확보용 최소 높이)
+   - .tmf-empty     콘텐츠가 없을 때 표시할 안내 문구
+
+   필요에 따라 이 아래로 커스텀 클래스를 계속 추가해 사용합니다. */
+
+/* 반응형 그리드: 열 최소폭(280px) 미만이면 다음 행으로 넘어감 */
+.tm-fullscreen-area .tmf-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  align-items: start;
+}
+
+/* 카드/패널 위젯: 앱 공용 카드(흰 배경·옅은 테두리·둥근 모서리) 서식을 따름 */
+.tm-fullscreen-area .tmf-card {
+  padding: 16px;
+  border: 1px solid var(--line, #d8dada);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+}
+
+/* 카드 상단 제목줄: 왼쪽 제목, 오른쪽 액션 배치 */
+.tm-fullscreen-area .tmf-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+/* 차트/캔버스 래퍼: 차트 라이브러리·canvas가 최소 높이를 확보하도록 지정 */
+.tm-fullscreen-area .tmf-chart {
+  position: relative;
+  width: 100%;
+  min-height: 240px;
+}
+
+/* 빈 영역 안내: 중앙 정렬된 옅은 안내 문구 */
+.tm-fullscreen-area .tmf-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  color: var(--muted, #667085);
+  font-size: 13px;
+}
+
+
+.dept-task-list{
+  font-family:"Malgun Gothic", "맑은 고딕", dotum, 돋움, sans-serif;
+  overflow-x: auto; 
+  border: 1px solid var(--muted-light);
+  height: 100%;
+
+}
+
+/* 표 자체: 래퍼 폭을 채웁니다. height:100%는 제거 — 행이 적을 때 표 박스가
+   컨테이너 높이까지 잡아당겨져 남는 높이가 행에 분배(생성된 행이 엄청
+   높게 보이는 문제)됩니다. 행은 최소 높이로 형성되고 내용에 따라
+   늘어나므로 표 높이도 콘텐츠 기준(자동)이 맞습니다. */
+.dept_task-table{
+  width: 100%;
+}
+
+/* ---------- 컬럼 너비 조정 (직접 조정 영역) ----------
+   각 컬럼은 data-col 속성으로 이름이 부여되어 있습니다(헤더 th와 데이터 행 td가
+   같은 이름 사용). 아래 변수의 값(px / % / auto)만 바꾸고 저장하면 해당 컬럼
+   너비가 바로 조정됩니다. 1월~12월은 --month_width 하나로 공용입니다.
+   컬럼별 추가 스타일(배경/정렬 등)이 필요하면 같은 이름으로 분기하세요:
+   .dept-task-list .dept_task-table [data-col="컬럼이름"] { ... }
+   참고: 컬럼 내용은 최소 너비(컨텐츠가 요구하는 폭)보다 좁게 줄일 수는 없습니다. */
+.dept-task-list {
+  --line_width: 10px;        /* 라인 */
+  --sdwt_width: 10px;        /* 분임조 */
+  --year_width: 10px;        /* 계획연도 */
+  --cre_date_width: 72px;    /* 생성일 */
+  --eff1_width: 80px;        /* 효과1 */
+  --eff2_width: 80px;        /* 효과2 */
+  --eff3_width: 90px;        /* 효과3 */
+  --task_no_width: 100px;    /* 과제번호 */
+  --subject_width: 300px;    /* 과제제목 */
+  --items_width: 300px;      /* 액션 아이템 */
+  --priority_width: 60px;    /* 중요도 */
+  --owner_width: 80px;       /* 담당자 */
+  --bm_width: 60px;          /* BM */
+  --target_width: 60px;      /* 목표 */
+  --challenge_width: 60px;   /* 도전 */
+  --unit_width: 60px;        /* 단위 */
+  --exec_width: 72px;        /* 실적입력 */
+  --month_width: 50px;       /* 1월~12월(공용) */
+  --status_width: 75px;      /* 상태 */
+  --progress_width: 70px;    /* 진도 */
+  --created_at_width: 128px; /* 생성시각 */
+  --updated_at_width: 128px; /* 최종수정시각 */
+}
+
+/* 컬럼 이름(data-col) → 너비 분기: 헤더 th와 데이터 행 td에 같은 규칙 적용 */
+.dept-task-list .dept_task-table [data-col="line"] { width: var(--line_width); }
+.dept-task-list .dept_task-table [data-col="sdwt"] { width: var(--sdwt_width); }
+.dept-task-list .dept_task-table [data-col="year"] { width: var(--year_width); }
+.dept-task-list .dept_task-table [data-col="cre_date"] { width: var(--cre_date_width); }
+.dept-task-list .dept_task-table [data-col="eff1"] { min-width: var(--eff1_width); }
+.dept-task-list .dept_task-table [data-col="eff2"] { min-width: var(--eff2_width); }
+.dept-task-list .dept_task-table [data-col="eff3"] { min-width: var(--eff3_width); }
+.dept-task-list .dept_task-table [data-col="task_no"] { min-width: var(--task_no_width); }
+.dept-task-list .dept_task-table [data-col="subject"] { min-width: var(--subject_width); }
+.dept-task-list .dept_task-table [data-col="items"] { min-width: var(--items_width); }
+.dept-task-list .dept_task-table [data-col="priority"] { width: var(--priority_width); }
+.dept-task-list .dept_task-table [data-col="owner"] { min-width: var(--owner_width); }
+.dept-task-list .dept_task-table [data-col="bm"] { min-width: var(--bm_width); }
+.dept-task-list .dept_task-table [data-col="target"] { min-width: var(--target_width); }
+.dept-task-list .dept_task-table [data-col="challenge"] { min-width: var(--challenge_width); }
+.dept-task-list .dept_task-table [data-col="unit"] { min-width: var(--unit_width); }
+.dept-task-list .dept_task-table [data-col="exec"] { width: var(--exec_width); }
+.dept-task-list .dept_task-table [data-col="month"] { min-width: var(--month_width); }
+.dept-task-list .dept_task-table [data-col="status"] { min-width: var(--status_width); }
+.dept-task-list .dept_task-table [data-col="progress"] { min-width: var(--progress_width); }
+.dept-task-list .dept_task-table [data-col="created_at"] { width: var(--created_at_width); }
+.dept-task-list .dept_task-table [data-col="updated_at"] { width: var(--updated_at_width); }
+
+/* 과제번호 칸: 끊기지 않는 긴 번호(예: 202620261225ASTROS3001)가
+   칸 너비(--task_no_width) 안에서 줄바꿈되도록 합니다.
+   overflow-wrap: anywhere는 최소 너비 계산에도 줄바꿈 지점을 포함시켜
+   번호가 길어도 칸 너비가 유지됩니다. */
+.dept-task-list .dept_task-table [data-col="task_no"] {
+  overflow-wrap: anywhere;
+}
+
+.dept-task-list > .dept_task-table th {
+  padding: 8px;
+  text-align: center;
+
+  border: 1px solid var(--line);
+  border-top: none;
+  border-left: none;
+  background: var(--muted-light); /* 헤더 배경색 추가 */
+}
+
+.dept-task-list > .dept_task-table td {
+  padding: 2px 5px;
+  text-align: center;
+  border: 1px solid var(--muted-light);
+  border-left: none;
+}
+.dept-task-list > .dept_task-table td.button-cell {
+  vertical-align: top;
+  padding-top: 20px;
+  /* 버튼 셀 양옆 라인 제거 — 오른쪽 선만 여기서 제거
+     (왼쪽은 전역 border-left: none 이 이미 제거, 상하는 행 구분선으로 유지) */
+  border-right: none;
+}
+
+/* 버튼 셀 왼쪽 라인: 버튼 셀 바로 왼쪽 칸의 오른쪽 테두리를 제거합니다.
+   (border-collapse 표는 인접 칸 중 하나라도 테두리가 있으면 라인이 그려지므로,
+   버튼 셀 자체의 border-left: none 만으로는 왼쪽 칸의 오른쪽 선이 남아 있음) */
+.dept-task-list > .dept_task-table td:has(+ .button-cell) {
+  border-right: none;
+}
+
+/* ---------- 표 가장자리 선 제거 ----------
+   세로 구분선은 "모든 칸의 border-left 제거 + 오른쪽 선" 방식으로 그립니다.
+   따라서 왼쪽 가장자리는 이미 선이 없고, 오른쪽 가장자리만 제거합니다.
+
+   주의: 헤더 2행의 마지막 칸(12월)은 표의 오른쪽 끝이 아닙니다 —
+   상태/진도/생성시각/최종수정시각이 헤더 1행의 rowSpan=2 칸이라
+   12월 오른쪽에 오므로, 12월은 오른쪽 선을 유지해야 합니다
+   (12월|상태 사이에 선이 사라지지 않도록 2행:last-child 제외).
+   그래서 "헤더 1행의 마지막 칸 + 본문 모든 행의 마지막 칸"에만 제거합니다. */
+.dept-task-list > .dept_task-table thead tr:first-child th:last-child,
+.dept-task-list > .dept_task-table tbody td:last-child {
+  border-right: none;
+}
+
+/* 동적 셀 보이기/안보기 대비: 셀 표시 여부를 스크립트로 바꾸면 DOM상
+   마지막 칸이 숨겨져 보여지는 막내 칸이 바뀔 수 있으므로, 그때는 보여지는
+   첫/막내 칸에 아래 클래스를 부여/해제해 사용합니다.
+   (왼쪽은 전역 border-left: none 이 이미 처리 — 대비용 안전 훅) */
+.dept-task-list > .dept_task-table .dept-edge-left {
+  border-left: none;
+}
+.dept-task-list > .dept_task-table .dept-edge-right {
+  border-right: none;
+}
+
+/* ---------- 툴바 라인/분임조 컬럼 보이기/안보기 (1~2열) ----------
+   툴바에서 라인·분임조 모두 특정 값으로 선택(둘 다 "전체" 아님)하면
+   표의 1~2열(라인/분임조)을 숨깁니다. JS(applyDeptColumns)가
+   래퍼에 dept-hide-org 클래스를 토글하고 템플릿 행 colSpan 8↔6 조정과
+   데이터 행 칸 생략을 처리하며, 여기서는 헤더 1행 첫 두 칸(라인/분임조,
+   rowSpan=2)만 숨깁니다. 2행 칸(효과1~3, 1월~12월)은 표 레이아웃이
+   Cartegry/1Q~4Q 아래 칸 위치에 그대로 배치되어 정렬이 유지됩니다. */
+.dept-task-list.dept-hide-org > .dept_task-table thead tr:first-child th:nth-child(-n+2) {
+  display: none;
+}
+
+/* ---------- 부서 화면: 월/분기 컬럼 토글 버튼세트 ----------
+   참고폴더/버튼형식.png 서식: 둥근 테두리 컨테이너 안에
+   [실적보이기] 마스터 버튼 + 분기별 2행 그룹([분기 라벨] / [월 버튼 3개]).
+   파란 테두리로 표 모양의 그리드를 이룹니다.
+   눌러짐(is-on) = 해당 월/분기 컬럼이 표에 보이는 상태. */
+.tm-col-toggle {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid #7ea6d9;
+  border-radius: 10px;
+  background: #eef2f8;
+  overflow: hidden;
+}
+.tm-col-toggle button {
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.3;
+  padding: 3px 8px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #33415c;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tm-col-toggle button.is-on {
+  background: #cddcf0;
+  font-weight: 700;
+  color: #1f3555;
+}
+/* 실적보이기(마스터): 컨테이너 왼쪽 칸, 오른쪽 구분선 */
+.tm-col-toggle > .tm-ct-master {
+  align-self: stretch;
+  font-weight: 700;
+  border-right: 1px solid #7ea6d9;
+}
+/* 간단히보기(4Q 뒤): 위아래(분기 라벨+월 행)를 통합한 한 칸 버튼 —
+   분기 그룹과 달리 두 행 높이를 그대로 차지하는 한 버튼.
+   왼쪽 구분선은 공통 규칙(.tm-col-toggle button { border: none })보다
+   높은 우선순위 선택자(클래스 2개)로 감싸야 적용됩니다. */
+.tm-col-toggle > .tm-ct-simple {
+  align-self: stretch;
+  font-weight: 700;
+  border-left: 1px solid #7ea6d9;
+}
+/* 분기 그룹: 위=분기 라벨, 아래=월 버튼 3개 행 */
+.tm-ct-group {
+  display: flex;
+  flex-direction: column;
+}
+.tm-ct-group + .tm-ct-group {
+  border-left: 1px solid #7ea6d9;
+}
+.tm-ct-quarter {
+  border-bottom: 1px solid #7ea6d9 !important;
+}
+.tm-ct-months {
+  display: flex;
+}
+.tm-ct-months .tm-ct-month + .tm-ct-month {
+  border-left: 1px solid #7ea6d9;
+}
+
+/* ---------- 부서 과제 표: 행 안 컨트롤 ----------
+   스타일은 개인 화면 "아이템 스케쥴링"(간트) 표의 컴포넌트와 동일하게 맞춥니다:
+   radius 6px / 배경 #fff / 글꼴 inherit 12px /
+   글자색 var(--ink) / 셀렉터 cursor pointer / 텍스트영역 resize none+세로 스크롤 /
+   disabled는 회색(#f2f4f7 + var(--muted)).
+   테두리는 사용자 요청으로 숨김 — 칸 구분은 표 그리드 선이 담당합니다.
+   (원본: task_gantt.css 의 .tm-g-status-select / .tm-g-sub-status-select /
+   .tm-g-sub-title-input / 날짜 인풋 및 disabled 규칙 — 부서 화면에는
+   task_gantt.css가 로드되지 않으므로 여기에 미러링) */
+.dept-task-list .dept_task-table select,
+.dept-task-list .dept_task-table input,
+.dept-task-list .dept_task-table textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px;
+  border: none; /* 테두리 숨김(사용자 요청) */
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+}
+
+/* 셀렉터: 포인터 커서(간트 셀렉터와 동일) */
+.dept-task-list .dept_task-table select {
+  cursor: pointer;
+}
+
+/* 숫자 입력: 밀집 그리드에서 어지러운 스피너는 숨김 */
+.dept-task-list .dept_task-table input[type="number"]::-webkit-outer-spin-button,
+.dept-task-list .dept_task-table input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.dept-task-list .dept_task-table input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* 과제제목 텍스트영역: 간트 제목 입력과 동일(resize none + 넘침 스크롤).
+   min-height만 부서 표 행 높이 고려해 낮게 유지(간트의 58px는 70px 셀 맞춤값). */
+.dept-task-list .dept_task-table textarea {
+  padding: 4px 6px;
+  line-height: 16px;
+  text-align: left;
+  resize: none;
+  overflow-y: auto;
+  min-height: 34px;
+}
+
+/* disabled(조회 전용 잠금): 간트와 동일한 회색 */
+.dept-task-list .dept_task-table select:disabled,
+.dept-task-list .dept_task-table input:disabled,
+.dept-task-list .dept_task-table textarea:disabled {
+  background: #f2f4f7;
+  color: var(--muted);
+  cursor: default;
+}
+
+/* ---------- 컴포넌트 꽉 채기: 셀 너비에 꽉차게 그려짐 ----------
+   컨트롤 칸(셀렉트/텍스트영역/입력 있는 상하 분리칸/아이템추가 버튼)은
+   칸 패딩을 0으로 만들어 컴포넌트가 칸 테두리에 닿도록 꽉 채웁니다.
+   텍스트 칸(라인/분임조/계획연도/생성일/과제번호/진도/생성시각/최종수정시각)은
+   가독성을 위해 패딩을 유지하고, + 버튼 칸(.button-cell)은 제외합니다. */
+.dept-task-list .dept_task-table td:has(> select),
+.dept-task-list .dept_task-table td:has(> textarea),
+.dept-task-list .dept_task-table td.dept-cell-split:has(input),
+.dept-task-list .dept_task-table td[data-col="items"] {
+  padding: 0;
+}
+
+/* 아이템추가 버튼: 액션 아이템 칸 너비를 꽉 채웁니다 */
+.dept-task-list .dept_task-table td[data-col="items"] .tm-add-item-btn {
+  width: 100%;
+}
+/* 아이템추가 버튼: 칸 아래로 정렬 — 행 높이는 과제제목 등 다른 칸이
+   정하므로 버튼은 칸 하단에 붙어 있습니다 */
+.dept-task-list .dept_task-table td[data-col="items"] {
+  vertical-align: bottom;
+}
+
+/* 아이템추가 버튼: 간트 [아이템추가하기] 버튼(.tm-add-item-btn)과 동일 서식 —
+   파선 아웃라인으로 "추가" 진입점 강조. 다른 컴포넌트와 달리 테두리는
+   사용자 요청으로 보이게 유지합니다(task_gantt.css 미러) */
+.dept-task-list .dept_task-table .tm-add-item-btn {
+  min-height: 30px;
+  padding: 5px 12px;
+  border: 1px dashed #9fb3c8;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--primary-dark);
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 12px;
+}
+.dept-task-list .dept_task-table .tm-add-item-btn:hover {
+  border-color: var(--primary);
+  background: #eef3f8;
+}
+
+/* 상하 분리 셀(실적입력/월): 위·아래 두 칸, 사이에 옅은 실선 구분 */
+.dept-task-list .dept_task-table td.dept-cell-split {
+  padding: 1px 2px;
+}
+.dept-split-half {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 20px;
+}
+.dept-split-half + .dept-split-half {
+  border-top: 1px dashed var(--muted-light);
+  margin-top: 1px;
+}
+/* 상하 라벨(목표/실적) */
+.dept-split-label {
+  flex: 0 0 auto;
+  font-size: 10px;
+  color: var(--muted);
+}

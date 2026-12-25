@@ -34,6 +34,7 @@ from APP.process.session_manager import require_csrf
 from APP.router.task_manager.param import (
     PRIORITY,
     STATUS,
+    UNITS,
     USE_TOOL,
     prefix,
 )
@@ -99,8 +100,81 @@ def _is_admin(user: dict[str, str]) -> bool:
 
 
 def _can_manage(row: dict[str, Any], user: dict[str, str]) -> bool:
-    """관리자이거나 과제 주인이면 수정/삭제할 수 있습니다."""
-    return _is_admin(user) or str(row.get("owner", "")) == user["id"]
+    """관리자이거나 과제 주인이면 수정/삭제할 수 있습니다.
+
+    개인 과제는 owner, 부서 과제는 dept_owner 컬럼에 과제주인 id가 들어갑니다.
+    """
+    if _is_admin(user):
+        return True
+    uid = user["id"]
+    return str(row.get("owner", "")) == uid or str(row.get("dept_owner", "")) == uid
+
+
+def _task_no_column(columns: list[str]) -> str:
+    """테이블의 과제 번호 컬럼 이름을 반환합니다.
+
+    부서 과제는 스키마 재편으로 dept_task_no가 번호 컬럼이고,
+    개인 과제는 기존대로 task_no입니다.
+    """
+    return "dept_task_no" if "dept_task_no" in columns else "task_no"
+
+
+def _sanitize_no_part(value: Any) -> str:
+    """과제번호에 쓸 문자열에서 특수문자를 제거합니다.
+
+    분임조 이름(예: ASTRO_S3)처럼 밑줄·공백 등 특수문자가 섞인 값을
+    번호에 그대로 쓰지 않도록 영숫자·한글만 남깁니다. (ASTRO_S3 -> ASTROS3)
+    """
+    return re.sub(r"[^0-9A-Za-z가-힣]", "", str(value or ""))
+
+
+def _line_of_sdwt(db: Any, sdwt: str) -> str:
+    """분임소가 소속된 라인을 dept_list에서 찾습니다. 없으면 빈 문자열."""
+    if not sdwt:
+        return ""
+    with closing(db.get_db(DB_DEPT)) as connection:
+        row = connection.execute(
+            f'SELECT "line" FROM "{TB_DEPT_LIST}" WHERE "sdwt" = ?', (sdwt,)
+        ).fetchone()
+    return str(row["line"]) if row is not None else ""
+
+
+def _next_task_no(
+    db: Any, tb_name: str, number_column: str, year: str, prefix_owner: str
+) -> tuple[str, str]:
+    """과제번호 (접두사, 발급번호)를 계산합니다.
+
+    접두사는 계획년도+생성일자(YYYYMMDD)+prefix_owner+일련번호3자리입니다.
+    prefix_owner는 테이블별로 다릅니다:
+    - 개인 과제: 로그인 사용자 아이디
+    - 부서 과제: 분임조 이름
+    prefix_owner에는 특수문자 제거(영숫자·한글만 유지)를 거쳐 번호에
+    연결합니다. (ASTRO_S3 -> ASTROS3) 호출부와 상관없이 생성 지점에서
+    일괄 적용됩니다.
+    같은 접두사(일련번호 제외)의 번호가 이미 있으면 가장 큰 일련번호+1을
+    사용해 연속된 번호가 되도록 합니다.
+    """
+    today = datetime.now()
+    cre_date = today.strftime("%Y%m%d")
+    plan_year = (year or "").strip() or str(today.year)
+    # 특수문자 제거: 밑줄·공백·하이픈 등이 섞인 접두사 주체(분임조/사용자 id)를
+    # 정리해 번호에 연결합니다. 생성 지점 단일 적용이라 호출부는 원값 전달.
+    task_prefix = f"{plan_year}{cre_date}{_sanitize_no_part(prefix_owner)}"
+
+    with closing(db.get_db(DB_TASK)) as connection:
+        rows = connection.execute(
+            f'SELECT "{number_column}" FROM "{tb_name}" '
+            f'WHERE "{number_column}" LIKE ?',
+            (task_prefix + "%",),
+        ).fetchall()
+
+    max_serial = 0
+    for row in rows:
+        tail = str(row[0] or "")[len(task_prefix):]
+        if len(tail) == 3 and tail.isdigit():
+            max_serial = max(max_serial, int(tail))
+
+    return task_prefix, f"{task_prefix}{max_serial + 1:03d}"
 
 
 def _now() -> str:
@@ -176,9 +250,12 @@ def _clean_values(
     return values
 
 
-def _ensure_task_no(values: dict[str, str]) -> None:
-    """과제 번호(task_no)는 비어 있을 수 없습니다. (UNIQUE 제약)"""
-    if not values.get("task_no"):
+def _ensure_task_no(values: dict[str, str], number_column: str) -> None:
+    """과제 번호 컬럼은 비어 있을 수 없습니다. (UNIQUE 제약)
+
+    번호 컬럼은 테이블별로 다릅니다: 개인=task_no, 부서=dept_task_no.
+    """
+    if not values.get(number_column):
         raise HTTPException(status_code=400, detail="과제 번호는 필수 입력입니다.")
 
 
@@ -846,6 +923,9 @@ async def modal_options(table: str, request: Request):
     user_rows = db.get_row_data(DB_USER, TB_USER_LIST, {"all": "all"})
     names: dict[str, str] = {}
     coworkers: list[dict[str, str]] = []
+    # 분임조별 분임원 목록: 부서 과제 표의 담당자 셀렉터가 씁니다.
+    # (본인 포함, 같은 부서 사용자만 — 키는 분임조 이름)
+    members_by_sdwt: dict[str, list[dict[str, str]]] = {}
     for record in user_rows.to_dict(orient="records"):
         uid = str(record.get("id", ""))
         if not uid:
@@ -860,6 +940,12 @@ async def modal_options(table: str, request: Request):
         )
         if same_team:
             coworkers.append({"id": uid, "name": str(record.get("name", ""))})
+        if str(record.get("dept", "")) == user["dept"]:
+            member_sdwt = str(record.get("sdwt", ""))
+            if member_sdwt:
+                members_by_sdwt.setdefault(member_sdwt, []).append(
+                    {"id": uid, "name": str(record.get("name", ""))}
+                )
 
     return {
         "lines": lines,
@@ -867,11 +953,13 @@ async def modal_options(table: str, request: Request):
         "sdwt_by_line": sdwt_by_line,
         "defaults": {"line": user["line"], "sdwt": user["sdwt"]},
         "coworkers": coworkers,
+        "members_by_sdwt": members_by_sdwt,
         "names": names,
         "options": {
             "priority": _option_list(PRIORITY),
             "status": _option_list(STATUS),
             "use_tool": _option_list(USE_TOOL),
+            "unit": _option_list(UNITS),
         },
     }
 
@@ -961,36 +1049,33 @@ async def put_param(name: str, request: Request, payload: dict = Body(...)):
 
 
 @router.get("/api/{table}/next_task_no")
-async def next_task_no(table: str, request: Request, year: str = ""):
-    """과제번호를 계획년도+생성일자+과제담당자id+일련번호3자리로 계산합니다.
+async def next_task_no(table: str, request: Request, year: str = "", sdwt: str = ""):
+    """과제번호를 계획년도+생성일자+접두사+일련번호3자리로 계산합니다.
 
-    같은 접두사(일련번호 제외)의 과제번호가 이미 있으면 가장 큰 일련번호+1을
+    접두사 주체: 개인 과제는 로그인 사용자 아이디, 부서 과제는 분임조
+    (특수문자 제거)입니다. 부서 분임오는 sdwt 파라미터로 받을 수 있고,
+    없으면 로그인 사용자의 분임조를 씁니다.
+    같은 접두사(일련번호 제외)의 번호가 이미 있으면 가장 큰 일련번호+1을
     사용해 연속된 번호가 되도록 합니다.
     """
     user = _current_user(request)
-    tb_name, _ = _resolve_table(table)
+    tb_name, columns = _resolve_table(table)
     db = request.app.state.db
-
-    today = datetime.now()
-    cre_date = today.strftime("%Y%m%d")
-    plan_year = year.strip() or str(today.year)
-    task_prefix = f"{plan_year}{cre_date}{user['id']}"
-
-    with closing(db.get_db(DB_TASK)) as connection:
-        rows = connection.execute(
-            f'SELECT task_no FROM "{tb_name}" WHERE task_no LIKE ?',
-            (task_prefix + "%",),
-        ).fetchall()
-
-    max_serial = 0
-    for row in rows:
-        tail = str(row[0] or "")[len(task_prefix):]
-        if len(tail) == 3 and tail.isdigit():
-            max_serial = max(max_serial, int(tail))
-
+    number_column = _task_no_column(columns)
+    # 접두사 주체: 개인=사용자 id, 부서=분임조
+    # (특수문자 제거는 _next_task_no 생성 지점에서 일괄 처리)
+    prefix_owner = (
+        sdwt.strip() or user["sdwt"]
+        if tb_name == TB_TASK_DEPT
+        else user["id"]
+    )
+    task_prefix, task_no = _next_task_no(
+        db, tb_name, number_column, year, prefix_owner
+    )
     return {
         "prefix": task_prefix,
-        "task_no": f"{task_prefix}{max_serial + 1:03d}",
+        "task_no": task_no,
+        "number_column": number_column,
     }
 
 
@@ -998,22 +1083,45 @@ async def next_task_no(table: str, request: Request, year: str = ""):
 
 @router.post("/api/{table}/add")
 async def add_task(table: str, request: Request, payload: dict = Body(...)):
-    """새 과제를 등록합니다. 과제 번호는 중복될 수 없습니다."""
+    """새 과제를 등록합니다. 과제 번호는 중복될 수 없습니다.
+
+    부서 과제는 번호(dept_task_no)를 받지 않으면 서버가 자동 발급합니다:
+    부서 과제 화면의 "행 추가(+)" 버튼처럼 폼 없이 행을 추가하는 흐름용입니다.
+    과제주인/라인/분임조 값이 비어 있으면 로그인 사용자의 정보가 기본값입니다.
+    """
     user = _current_user(request)
     require_csrf(request)
     tb_name, columns = _resolve_table(table)
     values = _clean_values(payload, columns, user)
-    _ensure_task_no(values)
+    db = request.app.state.db
+    number_column = _task_no_column(columns)
 
     now = _now()
-    values["created_at"] = now
-    values["updated_at"] = now
     if not values.get("cre_date"):
         values["cre_date"] = now[:10]
     if not values.get("year"):
         values["year"] = now[:4]
 
-    db = request.app.state.db
+    if tb_name == TB_TASK_DEPT:
+        # 부서 과제 기본값: 분임조는 요청값(툴바에서 선택한 분임조) 또는 로그인
+        # 사용자 분임조, 라인은 분임조에 소속된 라인을 찾아 채웁니다.
+        if not values.get("sdwt"):
+            values["sdwt"] = user["sdwt"]
+        # 과제번호 자동 발급: 계획년도+생성일+분임조+일련번호3자리
+        # (분임조 이름의 특수문자 제거는 _next_task_no 생성 지점에서 처리)
+        if not values.get("dept_task_no"):
+            _, values["dept_task_no"] = _next_task_no(
+                db, tb_name, number_column, values["year"], values["sdwt"]
+            )
+        if not values.get("dept_owner"):
+            values["dept_owner"] = user["id"]
+        if not values.get("line"):
+            values["line"] = _line_of_sdwt(db, values["sdwt"]) or user["line"]
+    _ensure_task_no(values, number_column)
+
+    values["created_at"] = now
+    values["updated_at"] = now
+
     try:
         row_id = db.insert_row_data(DB_TASK, tb_name, values)
     except sqlite3.IntegrityError as error:
@@ -1032,6 +1140,7 @@ async def update_task(
     require_csrf(request)
     tb_name, columns = _resolve_table(table)
     db = request.app.state.db
+    number_column = _task_no_column(columns)
 
     existing = _get_row(db, tb_name, row_id)
     if existing is None:
@@ -1040,7 +1149,7 @@ async def update_task(
         raise HTTPException(status_code=403, detail="수정할 권한이 없습니다.")
 
     values = _clean_values(payload, columns, user)
-    _ensure_task_no(values)
+    _ensure_task_no(values, number_column)
     values["updated_at"] = _now()
 
     try:

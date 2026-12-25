@@ -86,20 +86,46 @@ COL_TASK_DEPT = [
     "line",          # 소속 라인
     "sdwt",          # 소속 분임조
     "year",          # 계획연도 2026
-    "cre_date",      # 생성일자 2026-05-15
-    "task_no",       # 과제 번호
-    "owner",         # 과제주인
-    "co-worker",     # 공동 작업자
-    "subject",       # 과제 제목
-    "description",   # 과제 설명
-    "error_define",  # 오류 정의
-    "howto",         # 오류 해결 방법
+    "cre_date",      # 생성일자 2026-05-15    
     "eff_level1",    # 효과파악 대분류
     "eff_level2",    # 효과파악 중분류
-    "eff_level3",    # 효과파악 소분류
+    "eff_level3",    # 효과파악 소분류    
+    "dept_task_no",  # 부서과제 번호
+    "subject",       # 과제 제목
+    "description",   # 과제 설명
+    "task_items",    # 아이템 항목 : Indi task_no 연동
+    "dept_owner",    # 과제주인
+    "co-worker",     # 공동 작업자
     "priority",      # 과제 우선순위: 상/중/하
-    "status",        # 과제 상태: 시작전/진행중/완료/보류/취소
-    "use_tool",      # 사용 도구
+    "bm_value",      # BM 값
+    "bm_unit",       # BM 단위
+    "target_value1",  # 목표 값
+    "target_value2",  # 목표 값 : 도전
+    "t1",      # 1 월 목표값
+    "t2",      # 2 월 목표값
+    "t3",      # 3 월 목표값
+    "t4",      # 4 월 목표값
+    "t5",      # 5 월 목표값
+    "t6",      # 6 월 목표값         
+    "t7",      # 7 월 목표값 
+    "t8",      # 8 월 목표값
+    "t9",      # 9 월 목표값
+    "t10",     # 10월 목표값
+    "t11",     # 11월 목표값
+    "t12",     # 12월 목표값
+    "v1",      # 1 월 목표값
+    "v2",      # 2 월 목표값
+    "v3",      # 3 월 목표값
+    "v4",      # 4 월 목표값
+    "v5",      # 5 월 목표값
+    "v6",      # 6 월 목표값
+    "v7",      # 7 월 목표값
+    "v8",      # 8 월 목표값
+    "v9",      # 9 월 목표값
+    "v10",     # 10 월목표값
+    "v11",     # 11 월목표값
+    "v12",     # 12 월목표값
+    "status",        # 과제 상태: 시작전/진행중/완료/보류/취소    
     "progress",      # 과제 총 진행상황 %
     "created_at",    # 과제 생성 시각
     "updated_at",    # 과제 수정 시각
@@ -129,7 +155,8 @@ COL_TASK_INDI = [
     "target_sDate",  # 목표 시작일
     "target_eDate",  # 목표 종료일
     "result_sDate",  # 결과 시작일
-    "result_eDate"   # 결과 종료일
+    "result_eDate",  # 결과 종료일
+    "dept_flag",     # 부서과제 연결 플래그
 ]
 COL_TASK_SUB = [
     "no",            # 항목 고유 번호
@@ -204,7 +231,8 @@ DB3 = {
     "DB_NAME": DB_TASK,
     "TB_NAME": [TB_TASK_DEPT, TB_TASK_INDI, TB_EFF_LEVEL, TB_TASK_SUB, TB_PARAMS],
     "COLS": {TB_TASK_DEPT: COL_TASK_DEPT, TB_TASK_INDI: COL_TASK_INDI, TB_EFF_LEVEL: COL_EFF_LEVEL, TB_TASK_SUB: COL_TASK_SUB, TB_PARAMS: COL_PARAM},
-    "UNIQUE": {TB_TASK_DEPT: ["task_no"], TB_TASK_INDI: ["task_no"], TB_TASK_SUB:["no"], TB_EFF_LEVEL: ["row_id"], TB_PARAMS: ["name"]}
+    # 부서과제는 스키마 재편으로 task_no 대신 dept_task_no가 번호 컬럼입니다.
+    "UNIQUE": {TB_TASK_DEPT: ["dept_task_no"], TB_TASK_INDI: ["task_no"], TB_TASK_SUB:["no"], TB_EFF_LEVEL: ["row_id"], TB_PARAMS: ["name"]}
 }
 DB4 = {
     "DB_NAME": DB_DEPT,

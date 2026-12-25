@@ -31,13 +31,15 @@
   // 대분류/중분류/소분류, 상태, 과제제목, 담당자로 검색합니다.
   // 상태는 한글 라벨(예: "진행중") 또는 코드 값으로,
   // 담당자는 표에 보이는 이름 또는 저장된 id로 검색됩니다.
+  // 담당자 컬럼 키: 부서 과제는 dept_owner, 개인 과제는 owner를 씁니다.
+  const OWNER_FIELD_KEY = TABLE === "task_dept" ? "dept_owner" : "owner";
   const SEARCH_FIELDS = [
     { key: "eff_level1", label: "대분류" },
     { key: "eff_level2", label: "중분류" },
     { key: "eff_level3", label: "소분류" },
     { key: "status", label: "상태" },
     { key: "subject", label: "과제제목" },
-    { key: "owner", label: "담당자" },
+    { key: OWNER_FIELD_KEY, label: "담당자" },
   ];
 
   // 추가/수정 모달 폼: 입력 필드 정의(값 채우기/수집에 쓰이는 키와 속성)
@@ -146,7 +148,10 @@
 
   function canManage(row) {
     // 관리자거나 과제 주인만 수정/삭제 가능
-    return isAdmin || String(row.owner || "") === userId;
+    // (부서 과제는 과제주인 컬럼이 dept_owner입니다)
+    return isAdmin
+      || String(row.owner || "") === userId
+      || String(row.dept_owner || "") === userId;
   }
 
   // ---------- 메시지 ----------
@@ -194,7 +199,7 @@
         return true;
       }
       // 담당자는 id로 저장되므로 화면에 보이는 이름으로도 검색합니다.
-      if (field === "owner") {
+      if (field === "owner" || field === "dept_owner") {
         const names = (modalMeta && modalMeta.names) || {};
         const ownerName = String(names[row[field] ?? ""] || "").toLowerCase();
         if (ownerName && ownerName.includes(lower)) {
@@ -351,6 +356,9 @@
 
   function getCurrentPageItems() {
     clampCurrentPage();
+    // 부서 화면: 페이저 내비게이션을 삭제해 전체 행을 보여줍니다
+    // (개인 화면은 기존 페이지네이션 유지).
+    if (deptTbody) return getVisibleItems();
     const start = (currentPage - 1) * pageSize;
     return getVisibleItems().slice(start, start + pageSize);
   }
@@ -364,6 +372,8 @@
   }
 
   function renderPager() {
+    // 페이저 요소가 없는 화면(부서: 내비게이션 삭제됨)은 no-op
+    if (!pageNumbers) return;
     const { start, end, totalPages } = getPageWindow();
     pageNumbers.replaceChildren();
     if (start > 1) {
@@ -436,10 +446,14 @@
     clampCurrentPage();
     renderHead();
     renderBody();
+    renderDeptBody(); // 부서 과제 전용 표: tbody가 없는 화면(개인)은 no-op
+    applyDeptColumns(); // 부서 표 컬럼 보이기/숨김 반영(조직 필터/월분기 토글/간단히보기)
     renderPager();
   }
 
   function renderHead() {
+    // 표 영역이 없는 화면(예: 부서 과제 전체화면 빈 영역)에서는 표 렌더링을 건너뜁니다.
+    if (!tableHead) return;
     tableHead.replaceChildren();
     const row = document.createElement("tr");
     if (mode === "delete") {
@@ -498,6 +512,8 @@
   }
 
   function renderBody() {
+    // 표 영역이 없는 화면(예: 부서 과제 전체화면 빈 영역)에서는 표 렌더링을 건너뜁니다.
+    if (!tableBody) return;
     tableBody.replaceChildren();
     const pageItems = getCurrentPageItems();
     if (pageItems.length === 0) {
@@ -627,6 +643,527 @@
       render(); // 선택 하이라이트를 반영해 표를 다시 그립니다.
     });
     return row;
+  }
+
+  // ---------- 부서 과제 표(dept_task-table) ----------
+  // 부서 과제 화면은 공용 표(#tm-table-head/#tm-table-body) 대신 전용 표를 씁니다.
+  // - tbody#tm-task-list: 데이터 행 + 맨 아래 "행 추가" 템플릿 행(+ 버튼)
+  // - + 버튼: 부서 과제 1건을 추가합니다. DB 행은 COL_TASK_DEPT와 매칭되며
+  //   과제번호는 서버가 자동 발급합니다(계획년도+생성일+분임조[특수문자 제거]
+  //   +일련번호 3자리). 툴바에서 분임조를 선택했다면 새 행은 그 분임조가 기본값입니다.
+  // - 데이터 행은 편집 가능한 행입니다: 각 칸에 룰별 컨트롤(셀렉트/입력/텍스트영역
+  //   /버튼)을 설치하고, 값이 바뀌면 자동 저장(PUT update)합니다.
+  //   개인 화면에는 이 tbody가 없어 아래 함수들은 모두 null 안전 no-op입니다.
+  const deptTbody = document.getElementById("tm-task-list");
+  // HTML에 정적으로 적힌 템플릿 행은 참조로 잡아 두고,
+  // 다시 그릴 때마다 데이터 행 뒤에 맨 아래로 다시 붙입니다.
+  const deptTemplateRow = deptTbody ? deptTbody.querySelector("tr") : null;
+  // 컬럼 숨김 클래스(dept-hide-org)를 토글할 표 래퍼(.dept-task-list)
+  const deptWrap = deptTbody ? deptTbody.closest(".dept-task-list") : null;
+  let deptAdding = false; // + 버튼 중복 제출 방지
+
+  // ---------- 컬럼 보이기/숨김 통합 적용 (조직 필터 / 월분기 토글 / 간단히보기) ----------
+  // 상태 원천 세 가지:
+  // - 라인/분임조: showLineSdwtColumns() (툴바 필터 규칙: 하나라도 "전체"면 표시)
+  //   → dept-hide-org 클래스로 헤더 1행 첫 두 칸 숨김
+  // - 월/분기: deptHiddenMonths (숨겨진 월 번호 1~12 수집, 버튼세트 토글)
+  // - 간단히보기: deptSimpleHidden (5개 컬럼 숨김 여부)
+  // applyDeptColumns()가 세 상태 모두를 표와 버튼 눌러짐 상태에 한 번에 반영합니다.
+  // 데이터 행은 render()마다 새로 만들어지므로 render()에서 매번 호출합니다.
+  // 버튼 눌러짐(is-on) 상태 = 해당 컬럼이 숨겨진 상태(기본과의 편차).
+  // 최초 로딩에는 숨김 상태가 없어 모든 버튼이 해제 상태로 보입니다.
+  const SIMPLE_VIEW_KEYS = ["year", "cre_date", "task_no", "created_at", "updated_at"];
+  const deptHiddenMonths = new Set();
+  let deptSimpleHidden = false; // 간단히보기: 계획년도/생성일/과제번호/생성시각/최종수정시각
+  const deptColToggle = document.getElementById("tm-col-toggle");
+
+  function deptMonthShown(month) {
+    return !deptHiddenMonths.has(month);
+  }
+
+  // 숨김 상태를 표와 버튼에 반영합니다:
+  // - 라인/분임조: dept-hide-org 클래스 (헤더는 CSS가 숨김)
+  // - 월: 헤더 2행 th + 데이터 행 td (data-month) 표시/숨김
+  // - 분기 헤더(colspan=3): 보여지는 월 수만큼 colspan 축소, 0이면 통째로 숨김
+  // - 간단히보기: 헤더 th + 데이터 행 td (data-simple) 표시/숨김
+  // - 템플릿 행: 첫/마지막 칸 colSpan에서 각 숨김 상태만큼 차감
+  //   (첫 칸 범위 안 간단히보기 3개: 계획년도/생성일/과제번호,
+  //    마지막 칸 범위 안 2개: 생성시각/최종수정시각)
+  // - 버튼 is-on/aria-pressed 갱신
+  function applyDeptColumns() {
+    if (!deptWrap) return; // 개인 화면(부서 표 없음)은 no-op
+    // 1) 라인/분임조 컬럼
+    const hideOrg = !showLineSdwtColumns();
+    deptWrap.classList.toggle("dept-hide-org", hideOrg);
+    // 2) 월 컬럼
+    for (let month = 1; month <= 12; month += 1) {
+      const display = deptMonthShown(month) ? "" : "none";
+      for (const el of deptWrap.querySelectorAll(`[data-month="${month}"]`)) {
+        el.style.display = display;
+      }
+    }
+    // 2-2) 분기 헤더
+    for (let quarter = 1; quarter <= 4; quarter += 1) {
+      const th = deptWrap.querySelector(`thead th[data-quarter="${quarter}"]`);
+      if (!th) continue;
+      let shown = 0;
+      for (let offset = 1; offset <= 3; offset += 1) {
+        if (deptMonthShown((quarter - 1) * 3 + offset)) shown += 1;
+      }
+      th.style.display = shown === 0 ? "none" : "";
+      th.colSpan = shown === 0 ? 3 : shown;
+    }
+    // 3) 간단히보기 컬럼
+    for (const key of SIMPLE_VIEW_KEYS) {
+      const display = deptSimpleHidden ? "none" : "";
+      for (const el of deptWrap.querySelectorAll(`[data-simple="${key}"]`)) {
+        el.style.display = display;
+      }
+    }
+    // 4) 템플릿 행 colSpan (숨김 상태만큼 차감)
+    if (deptTemplateRow) {
+      const cells = deptTemplateRow.querySelectorAll("td");
+      const firstCell = cells[0];
+      const lastCell = cells[cells.length - 1];
+      if (firstCell) {
+        firstCell.colSpan = (hideOrg ? 6 : 8) - (deptSimpleHidden ? 3 : 0);
+      }
+      if (lastCell) {
+        lastCell.colSpan = 24 - deptHiddenMonths.size - (deptSimpleHidden ? 2 : 0);
+      }
+    }
+    // 5) 버튼 눌러짐 상태: 눌러짐(is-on) = 해당 컬럼이 숨겨진 상태(기본과의 편차).
+    //    월=해당 월 숨김, 분기=분기 3개월 전부 숨김, 마스터=12개월 전부 숨김,
+    //    간단히보기=5개 컬럼 숨김. 최초 로딩(숨김 없음)에는 모든 버튼이 해제 상태.
+    if (deptColToggle) {
+      for (const button of deptColToggle.querySelectorAll(".tm-ct-month")) {
+        const on = !deptMonthShown(Number(button.dataset.month));
+        button.classList.toggle("is-on", on);
+        button.setAttribute("aria-pressed", String(on));
+      }
+      for (const button of deptColToggle.querySelectorAll(".tm-ct-quarter")) {
+        const quarter = Number(button.dataset.quarter);
+        let allHidden = true;
+        for (let offset = 1; offset <= 3; offset += 1) {
+          if (deptMonthShown((quarter - 1) * 3 + offset)) allHidden = false;
+        }
+        button.classList.toggle("is-on", allHidden);
+        button.setAttribute("aria-pressed", String(allHidden));
+      }
+      const master = deptColToggle.querySelector(".tm-ct-master");
+      if (master) {
+        const on = deptHiddenMonths.size === 12;
+        master.classList.toggle("is-on", on);
+        master.setAttribute("aria-pressed", String(on));
+      }
+      const simple = deptColToggle.querySelector(".tm-ct-simple");
+      if (simple) {
+        const on = deptSimpleHidden;
+        simple.classList.toggle("is-on", on);
+        simple.setAttribute("aria-pressed", String(on));
+        // 캡션 토글: 간단히보기가 눌려(컬럼 숨김) 있으면 버튼 문구가
+        // "자세히보기"로, 풀리면 "간단히보기"로 다시 바뀝니다.
+        simple.textContent = deptSimpleHidden ? "자세히보기" : "간단히보기";
+      }
+    }
+  }
+
+  if (deptColToggle) {
+    deptColToggle.addEventListener("click", (event) => {
+      const monthButton = event.target.closest(".tm-ct-month");
+      const quarterButton = event.target.closest(".tm-ct-quarter");
+      const masterButton = event.target.closest(".tm-ct-master");
+      const simpleButton = event.target.closest(".tm-ct-simple");
+      if (monthButton) {
+        const month = Number(monthButton.dataset.month);
+        if (deptHiddenMonths.has(month)) deptHiddenMonths.delete(month);
+        else deptHiddenMonths.add(month);
+      } else if (quarterButton) {
+        // 분기: 3개월이 모두 보여 있으면 통째로 숨기고, 하나라도 숨겨 있으면
+        // 통째로 보여줍니다.
+        const quarter = Number(quarterButton.dataset.quarter);
+        const months = [1, 2, 3].map((offset) => (quarter - 1) * 3 + offset);
+        const allShown = months.every((month) => deptMonthShown(month));
+        for (const month of months) {
+          if (allShown) deptHiddenMonths.add(month);
+          else deptHiddenMonths.delete(month);
+        }
+      } else if (masterButton) {
+        // 실적보이기: 모두 보이면 12개월 통째로 숨기고, 하나라도 숨겨 있으면
+        // 통째로 보여줍니다.
+        if (deptHiddenMonths.size === 0) {
+          for (let month = 1; month <= 12; month += 1) deptHiddenMonths.add(month);
+        } else {
+          deptHiddenMonths.clear();
+        }
+      } else if (simpleButton) {
+        // 간단히보기: 계획년도/생성일/과제번호/생성시각/최종수정시각
+        // 5개 컬럼을 보이기/숨김 토글합니다.
+        deptSimpleHidden = !deptSimpleHidden;
+      } else {
+        return;
+      }
+      applyDeptColumns();
+    });
+  }
+
+  // ---------- 행 자동 저장 ----------
+  // 바뀐 필드를 update API로 보냅니다(과제번호는 API가 요구하므로 항상 포함).
+  // 성공하면 메모리 캐시도 맞춰 다시 그릴 때 저장값이 반영됩니다.
+  async function deptSaveFields(item, payload) {
+    try {
+      await window.requestJson(`${API_BASE}/update/${item.row_id}`, {
+        method: "PUT",
+        body: JSON.stringify({ dept_task_no: item.dept_task_no, ...payload }),
+      });
+      Object.assign(item, payload);
+    } catch (error) {
+      window.showToast(`저장하지 못했습니다: ${error.message}`, true);
+    }
+  }
+
+  // ---------- 행 안 컨트롤 빌더 ----------
+  // 셀렉트 옵션 채움(첫 옵션은 항상 "-" 공백). 저장값이 옵션에 없으면 공백으로 표시합니다.
+  function fillDeptSelect(select, options, value) {
+    const empty = document.createElement("option");
+    empty.value = "";
+    empty.textContent = "-";
+    select.replaceChildren(empty);
+    for (const option of options || []) {
+      const el = document.createElement("option");
+      el.value = option.value;
+      el.textContent = option.label;
+      select.append(el);
+    }
+    const current = String(value ?? "");
+    select.value = current;
+    if (select.value !== current) select.value = "";
+  }
+
+  // 변경 시 자동 저장되는 셀렉트(중요도/담당자/단위/상태 등)
+  function deptSelect(options, value, onCommit) {
+    const select = document.createElement("select");
+    fillDeptSelect(select, options, value);
+    select.addEventListener("change", () => onCommit(select.value));
+    return select;
+  }
+
+  // 변경 시 자동 저장되는 숫자 입력(BM/목표/도전/월 목표·실적)
+  function deptNumber(value, onCommit) {
+    const input = document.createElement("input");
+    input.type = "number";
+    input.step = "any";
+    input.value = value ?? "";
+    input.addEventListener("change", () => onCommit(input.value));
+    return input;
+  }
+
+  // 컨트롤 1개를 담은 셀을 행에 추가합니다.
+  // colKey: 컬럼 이름 식별자(data-col) — CSS 컬럼 너비/스타일 분기용
+  // (tm_fullscreen_area.css의 "컬럼 너비 조정" 블록과 같은 이름 사용).
+  function addDeptControlTd(row, control, colKey) {
+    const td = document.createElement("td");
+    if (colKey) td.dataset.col = colKey;
+    td.append(control);
+    row.append(td);
+    return td;
+  }
+
+  // 상하 분리 셀(실적입력/월): 위·아래 두 칸으로 나눕니다. { td, 위, 아래 } 반환.
+  function deptSplitCell(row) {
+    const td = document.createElement("td");
+    td.className = "dept-cell-split";
+    const top = document.createElement("div");
+    top.className = "dept-split-half";
+    const bottom = document.createElement("div");
+    bottom.className = "dept-split-half";
+    td.append(top, bottom);
+    row.append(td);
+    return { td, top, bottom };
+  }
+
+  // 분리 칸 안의 상하 라벨(목표/실적)
+  function deptSplitLabel(text) {
+    const label = document.createElement("span");
+    label.className = "dept-split-label";
+    label.textContent = text;
+    return label;
+  }
+
+  // ---------- 효과파악 종속 셀렉트 (룰 2) ----------
+  // effTree 조합에서 유니크 값을 뽑습니다: 효과2는 효과1로, 효과3은 효과1+2로 좁힙니다.
+  function effValues(key, matches) {
+    const out = [];
+    for (const combo of effTree) {
+      if (matches && !matches(combo)) continue;
+      const value = String(combo[key] ?? "").trim();
+      if (!value || out.includes(value)) continue;
+      out.push(value);
+    }
+    return out;
+  }
+  const effOptions = (values) => values.map((value) => ({ value, label: value }));
+  const effMatches = (key, value) => (combo) =>
+    String(combo[key] ?? "").trim() === String(value ?? "").trim();
+
+  // 효과1/2/3 셀렉트(종속 관계)를 행에 추가합니다.
+  // 상위 단계가 바뀌면 하단 옵션을 다시 만들고 비운 뒤, 비워진 값까지 자동 저장합니다.
+  function appendEffectSelects(row, item) {
+    const level1 = String(item.eff_level1 ?? "").trim();
+    const level2 = String(item.eff_level2 ?? "").trim();
+    const level3 = String(item.eff_level3 ?? "").trim();
+
+    const sel1 = document.createElement("select");
+    const sel2 = document.createElement("select");
+    const sel3 = document.createElement("select");
+    fillDeptSelect(sel1, effOptions(effValues("eff_level1")), level1);
+    fillDeptSelect(
+      sel2,
+      effOptions(effValues("eff_level2", effMatches("eff_level1", level1))),
+      level2,
+    );
+    fillDeptSelect(
+      sel3,
+      effOptions(
+        effValues(
+          "eff_level3",
+          (combo) =>
+            effMatches("eff_level1", level1)(combo) &&
+            effMatches("eff_level2", level2)(combo),
+        ),
+      ),
+      level3,
+    );
+
+    sel1.addEventListener("change", () => {
+      const value = sel1.value;
+      fillDeptSelect(sel2, effOptions(effValues("eff_level2", effMatches("eff_level1", value))), "");
+      fillDeptSelect(sel3, effOptions(effValues("eff_level3", effMatches("eff_level1", value))), "");
+      deptSaveFields(item, { eff_level1: value, eff_level2: "", eff_level3: "" });
+    });
+    sel2.addEventListener("change", () => {
+      const value = sel2.value;
+      fillDeptSelect(
+        sel3,
+        effOptions(
+          effValues(
+            "eff_level3",
+            (combo) =>
+              effMatches("eff_level1", sel1.value)(combo) &&
+              effMatches("eff_level2", value)(combo),
+          ),
+        ),
+        "",
+      );
+      deptSaveFields(item, { eff_level2: value, eff_level3: "" });
+    });
+    sel3.addEventListener("change", () => {
+      deptSaveFields(item, { eff_level3: sel3.value });
+    });
+
+    addDeptControlTd(row, sel1, "eff1"); // 효과1
+    addDeptControlTd(row, sel2, "eff2"); // 효과2
+    addDeptControlTd(row, sel3, "eff3"); // 효과3
+  }
+
+  // 과제제목 칸(룰 3): 칸을 꽉 채우는 텍스트영역.
+  // 줄바꿈은 저장 시 표현 그대로 보냅니다(서버는 앞뒤 공백만 잘라 내부 줄바꿈 보존).
+  function appendSubjectCell(row, item) {
+    const textarea = document.createElement("textarea");
+    textarea.rows = 2;
+    textarea.value = String(item.subject ?? "");
+    textarea.addEventListener("change", () => {
+      deptSaveFields(item, { subject: textarea.value });
+    });
+    const td = document.createElement("td");
+    td.dataset.col = "subject"; // 컬럼 식별자(CSS 너비 조정: --subject_width)
+    td.append(textarea);
+    row.append(td);
+  }
+
+  // 액션 아이템 칸(룰 4): "아이템추가" 버튼.
+  // 세부 아이템을 만들어 항목으로 추가하는 작업은 추후 따로 진행 — 현재는 자리잡기 버튼.
+  function appendTaskItemsCell(row) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "button button-quiet tm-add-item-btn"; // 간트 [아이템추가하기] 버튼과 동일 서식
+    button.textContent = "아이템추가";
+    button.addEventListener("click", () => {
+      window.showToast("세부 아이템 추가는 준비 중인 기능입니다.", true);
+    });
+    const td = document.createElement("td");
+    td.dataset.col = "items"; // 컬럼 식별자(CSS 너비 조정: --items_width)
+    td.append(button);
+    row.append(td);
+  }
+
+  // 실적값(v1~v12) 합계: 모두 빈 값/숫자가 아니면 null(빈칸 표시).
+  function deptActualTotal(item) {
+    let total = 0;
+    let hasValue = false;
+    for (let month = 1; month <= 12; month += 1) {
+      const text = String(item[`v${month}`] ?? "").trim();
+      if (!text) continue;
+      const value = Number.parseFloat(text);
+      if (Number.isNaN(value)) continue;
+      total += value;
+      hasValue = true;
+    }
+    return hasValue ? Math.round(total * 1000) / 1000 : null;
+  }
+
+  // 실적입력 칸의 목표/실적 표시를 갱신합니다(월 실적 입력과 동기화).
+  function syncResultSplitCell(row, item) {
+    const targetCell = row.querySelector(".dept-result-target");
+    const actualCell = row.querySelector(".dept-result-actual");
+    if (targetCell) targetCell.textContent = String(item.target_value1 ?? "").trim();
+    if (actualCell) {
+      const total = deptActualTotal(item);
+      actualCell.textContent = total === null ? "" : String(total);
+    }
+  }
+
+  // 실적입력 칸(룰 9): 상하로 셀을 분리해 표시 —
+  // 상단 "목표"(target_value1), 하단 "실적"(v1~v12 합계, 값이 없으면 빈칸).
+  function appendResultSplitCell(row, item) {
+    const { td, top, bottom } = deptSplitCell(row);
+    td.dataset.col = "exec"; // 컬럼 식별자(CSS 너비 조정: --exec_width)
+    top.append(deptSplitLabel("목표"));
+    const targetValue = document.createElement("span");
+    targetValue.className = "dept-result-target";
+    top.append(targetValue);
+    bottom.append(deptSplitLabel("실적"));
+    const actualValue = document.createElement("span");
+    actualValue.className = "dept-result-actual";
+    bottom.append(actualValue);
+    syncResultSplitCell(row, item);
+  }
+
+  // 월 칸(룰 10): 상하로 셀을 분리 — 상단 칸은 목표값(t{월}),
+  // 하단 칸은 실적값(v{월}) 넣는 숫자형 입력. 변경 시 자동 저장됩니다.
+  function appendMonthSplitCell(row, item, month) {
+    const { td, top, bottom } = deptSplitCell(row);
+    td.dataset.month = String(month); // 월/분기 컬럼 토글 식별자(applyDeptColumns)
+    td.dataset.col = "month"; // 컬럼 식별자(CSS 너비 조정: --month_width, 1~12월 공용)
+    top.append(deptNumber(item[`t${month}`], (value) => {
+      deptSaveFields(item, { [`t${month}`]: value });
+    }));
+    bottom.append(deptNumber(item[`v${month}`], async (value) => {
+      await deptSaveFields(item, { [`v${month}`]: value });
+      syncResultSplitCell(row, item); // 실적입력 칸의 "실적" 표시 동기화
+    }));
+  }
+
+  // 데이터 행 1개: 헤더의 33개 리프 컬럼 순서대로 컨트롤을 채웁니다. (COL_TASK_DEPT 매핑)
+  // 라인/분임조/계획연도/생성일 → 효과1~3 → 과제번호 → 과제제목 → 액션 아이템 →
+  // 중요도 → 담당자 → BM/목표/도전/단위 → 실적입력 → 1~12월 → 상태 → 진도 → 시각
+  function renderDeptRow(item) {
+    const row = document.createElement("tr");
+    // simpleKey: 간단히보기 컬럼 식별자(data-simple, applyDeptColumns가 토글)
+    // colKey: 컬럼 이름 식별자(data-col, CSS 컬럼 너비/스타일 분기용)
+    const addText = (text, simpleKey, colKey) => {
+      const td = document.createElement("td");
+      if (simpleKey) td.dataset.simple = simpleKey;
+      if (colKey) td.dataset.col = colKey;
+      td.textContent = text;
+      row.append(td);
+    };
+    const options = (modalMeta && modalMeta.options) || {};
+    // 담당자 셀렉터: 행의 분임조에 속한 분임원(이름 표시, id 저장)
+    const members =
+      ((modalMeta && modalMeta.members_by_sdwt) || {})[
+        String(item.sdwt ?? "").trim()
+      ] || [];
+    const owner = String(item.dept_owner ?? "").trim();
+
+    // 라인/분임조: 툴바 필터가 하나라도 "전체"일 때만 표시(1~2열)
+    if (showLineSdwtColumns()) {
+      addText(String(item.line ?? ""), "", "line");          // 라인(읽기 전용)
+      addText(String(item.sdwt ?? ""), "", "sdwt");          // 분임조(읽기 전용 — 행 추가 시 결정)
+    }
+    addText(String(item.year ?? ""), "year", "year");                // 계획연도(읽기 전용)
+    addText(String(item.cre_date ?? ""), "cre_date", "cre_date");    // 생성일(읽기 전용)
+    appendEffectSelects(row, item);              // 효과1/2/3: 종속 셀렉트(룰 2)
+    addText(String(item.dept_task_no ?? ""), "task_no", "task_no"); // 과제번호(읽기 전용 — 서버 자동 발급)
+    appendSubjectCell(row, item);                // 과제제목: 텍스트영역(룰 3)
+    appendTaskItemsCell(row);                    // 액션 아이템: 아이템추가 버튼(룰 4)
+    // 중요도: priority 셀렉터(룰 5)
+    addDeptControlTd(row, deptSelect(options.priority || [], item.priority, (value) => {
+      deptSaveFields(item, { priority: value });
+    }), "priority");
+    // 담당자: 분임조 분임원 셀렉터 — 이름 표시, id 저장(룰 6)
+    addDeptControlTd(
+      row,
+      deptSelect(
+        members.map((member) => ({ value: member.id, label: member.name || member.id })),
+        owner,
+        (value) => deptSaveFields(item, { dept_owner: value }),
+      ),
+      "owner",
+    );
+    // BM/목표/도전: 숫자형 입력(룰 7)
+    addDeptControlTd(row, deptNumber(item.bm_value, (value) => deptSaveFields(item, { bm_value: value })), "bm");
+    addDeptControlTd(row, deptNumber(item.target_value1, (value) => deptSaveFields(item, { target_value1: value })), "target");
+    addDeptControlTd(row, deptNumber(item.target_value2, (value) => deptSaveFields(item, { target_value2: value })), "challenge");
+    // 단위: param.py의 UNITS 셀렉터(룰 8)
+    addDeptControlTd(row, deptSelect(options.unit || [], item.bm_unit, (value) => deptSaveFields(item, { bm_unit: value })), "unit");
+    appendResultSplitCell(row, item);            // 실적입력: 목표/실적 상하 표시(룰 9)
+    for (let month = 1; month <= 12; month += 1) {
+      appendMonthSplitCell(row, item, month);    // 1~12월: 목표(t)/실적(v) 숫자 입력(룰 10)
+    }
+    // 상태: STATUS 셀렉터(룰 11)
+    addDeptControlTd(row, deptSelect(options.status || [], item.status, (value) => {
+      deptSaveFields(item, { status: value });
+    }), "status");
+    addText(String(item.progress ?? ""), "", "progress");        // 진도: 라벨 — 읽기 전용 표시(룰 12)
+    addText(String(item.created_at ?? "").replace("T", " "), "created_at", "created_at"); // 생성시각(읽기 전용)
+    addText(String(item.updated_at ?? "").replace("T", " "), "updated_at", "updated_at"); // 최종수정시각(읽기 전용)
+    return row;
+  }
+
+  // 부서 표 본문: 현재 페이지 데이터 행 + 맨 아래 템플릿 행(+ 버튼)
+  function renderDeptBody() {
+    if (!deptTbody) return;
+    deptTbody.replaceChildren();
+    for (const item of getCurrentPageItems()) {
+      deptTbody.append(renderDeptRow(item));
+    }
+    if (deptTemplateRow) deptTbody.append(deptTemplateRow);
+  }
+
+  // + 버튼: 부서 과제 1건 추가 후 목록을 다시 불러옵니다.
+  // 계획년도는 목표년도 입력값, 분임조는 툴바 선택값(있으면), 상태는 미설정.
+  // 과제번호(계획년도+생성일+분임조+일련3자리)/라인/과제주인은 서버가 채웁니다.
+  async function addDeptRow(button) {
+    if (deptAdding) return;
+    deptAdding = true;
+    if (button) button.disabled = true;
+    const goalYear = goalYearInput ? String(goalYearInput.value ?? "").trim() : "";
+    const payload = { year: goalYear, status: "notset" };
+    if (filterSdwt) payload.sdwt = filterSdwt; // 새 행은 툴바에서 선택한 분임조가 기본
+    try {
+      await window.requestJson(`${API_BASE}/add`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      window.showToast("부서 과제를 추가했습니다.");
+      await loadItems(); // 목록 재조회 + 표/페이저 다시 그리기
+    } catch (error) {
+      window.showToast(error.message, true);
+    } finally {
+      deptAdding = false;
+      if (button) button.disabled = false;
+    }
+  }
+
+  if (deptTbody) {
+    // 템플릿 행은 다시 그릴 때마다 교체·재첨부되므로
+    // + 버튼 클릭은 tbody에 이벤트 위임으로 처리합니다.
+    deptTbody.addEventListener("click", (event) => {
+      const button = event.target.closest(".tm-add-dept-item");
+      if (!button) return;
+      addDeptRow(button);
+    });
   }
 
   // ---------- 검색 컬럼 체크박스 ----------
@@ -1820,16 +2357,19 @@
     });
   }
 
-  pageSizeSelect.addEventListener("change", () => {
-    pageSize = Number(pageSizeSelect.value) || 20;
-    currentPage = 1;
-    render();
-  });
+  // 페이저 컨트롤(부서 화면에는 없음 — null 가드로 안전 처리)
+  if (pageSizeSelect) {
+    pageSizeSelect.addEventListener("change", () => {
+      pageSize = Number(pageSizeSelect.value) || 20;
+      currentPage = 1;
+      render();
+    });
+  }
 
-  pageFirstButton.addEventListener("click", () => goToPage(1));
-  pagePrevButton.addEventListener("click", () => goToPage(currentPage - 1));
-  pageNextButton.addEventListener("click", () => goToPage(currentPage + 1));
-  pageLastButton.addEventListener("click", () => goToPage(getTotalPages()));
+  if (pageFirstButton) pageFirstButton.addEventListener("click", () => goToPage(1));
+  if (pagePrevButton) pagePrevButton.addEventListener("click", () => goToPage(currentPage - 1));
+  if (pageNextButton) pageNextButton.addEventListener("click", () => goToPage(currentPage + 1));
+  if (pageLastButton) pageLastButton.addEventListener("click", () => goToPage(getTotalPages()));
 
   // 요약 썸네일 버튼: 내 업무/협업은 집계 범위를 전환하고, 세 상태 칸은
   // 해당 상태 그룹으로 목록을 필터합니다. 필터는 토글로 해제하지 않습니다.
