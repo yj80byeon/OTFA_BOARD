@@ -22,7 +22,6 @@
   const searchInput = document.getElementById("tk-search");
   const refreshButton = document.getElementById("tk-refresh");
   const errorBox = document.getElementById("tk-error");
-  const scopeNote = document.getElementById("tk-scope-note");
   const modalBackdrop = document.getElementById("tk-modal-backdrop");
   const modalTitle = document.getElementById("tk-modal-title");
   const modalBody = document.getElementById("tk-modal-body");
@@ -31,6 +30,10 @@
   const userId = document.body.dataset.userId || "";
   const userLevel = document.body.dataset.userLevel || "";
   const isAdmin = userLevel !== "general" && userLevel !== "";
+  // 보기 모드(개인/관리자): admin_view(전체 조회)는 관리자 모드에서만 보냅니다.
+  // 개인 모드에서는 서버가 admin_view를 무시하므로 담당/협력 범위만 보입니다.
+  const viewMode = document.body.dataset.viewMode || "personal";
+  const scopeAdmin = isAdmin && viewMode === "admin";
 
   // 오늘 날짜(로컬 기준, ISO 문자열): 기한 초과 표시 비교용
   const now = new Date();
@@ -50,9 +53,10 @@
 
   async function load() {
     try {
-      // 관리자면 전체 과제를, 구성원이면 담당/협력 과제를 받습니다(목록 API 규칙).
+      // 관리자 모드면 전체 과제를, 구성원·개인 모드면 담당/협력 과제를
+      // 받습니다(목록 API 규칙).
       const params = new URLSearchParams();
-      if (isAdmin) params.set("admin_view", "1");
+      if (scopeAdmin) params.set("admin_view", "1");
       const query = params.toString() ? `?${params.toString()}` : "";
       const [listData, metaData] = await Promise.all([
         window.requestJson(`/task_manager/api/task_indi/list${query}`),
@@ -113,10 +117,6 @@
       const code = STATUS_ORDER.includes(item.status) ? item.status : "notset";
       byStatus[code].push(item);
     }
-
-    scopeNote.textContent = isAdmin
-      ? `관리자 기준: 전체 과제 중 ${visible.length}건 표시 · 오늘 ${today}`
-      : `내 기준(담당/협력): ${visible.length}건 표시 · 오늘 ${today}`;
 
     board.replaceChildren();
     for (const code of STATUS_ORDER) {

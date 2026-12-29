@@ -1,14 +1,13 @@
 {% extends "base.html" %}
 {% block title %}부서 과제 관리 - Python 스케줄러{% endblock %}
-{% block styles %}<link rel="stylesheet" href="/static/css/task_manager.css?v=3">
-<link rel="stylesheet" href="/static/css/tm_fullscreen_area.css?v=17">{% endblock %}
-{% block scripts %}<script src="/static/js/task_manager.js?v=10" defer></script>{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/task_manager.css">
+<link rel="stylesheet" href="/static/css/tm_fullscreen_area.css">{% endblock %}
+{% block scripts %}<script src="/static/js/task_manager.js" defer></script>{% endblock %}
 {% block content %}
 <section class="page-heading">
   <div>
     <p class="eyebrow">TASK MANAGER</p>
     <h1 class="tm-title-row">부서 과제 관리</h1>
-    <p class="muted">TB_TASK_DEPT에 저장된 부서 과제 정보를 표 형식으로 관리합니다.</p>
   </div>
 </section>
 
@@ -18,9 +17,13 @@
          (개인 과제 관리 화면과 동일한 서식) -->
     <div class="tm-toolbar">
       <div class="tm-toolbar-filters">
+        <!-- 계획연도 필터(분임조 셀렉터 왼쪽): 조회된 목록의 year 컬럼으로 옵션을 만들고
+             오늘이 포함하는 해를 기본 선택해 그 해의 목록을 보여줍니다 -->
+        <select id="tm-year-filter" class="tm-org-filter" aria-label="계획연도 필터"></select>
         <!-- 라인/분임조 셀렉터(라벨 없음): 페이지 진입 시 접속자 소속으로 자동 필터링,
              분임조는 선택된 라인의 하위만 표시 (개인 화면과 동일 동작) -->
         <select id="tm-line-filter" class="tm-org-filter" aria-label="라인 필터"></select>
+        
         <select id="tm-sdwt-filter" class="tm-org-filter" aria-label="분임조 필터"></select>
         <div class="tm-filter-box">
           <input
@@ -43,8 +46,10 @@
       </div>
       <div class="tm-toolbar-buttons">
 
-        <!-- 모드 표시줄: 페이저 내비게이션 삭제, 월/분기 컬럼 토글 버튼세트 배치
-             (참고폴더/버튼형식.png 참고): [실적보이기] 마스터 토글 +
+        <!-- 모드 표시줄: 월/분기 컬럼 토글 버튼세트 배치(tm-mode-switch 스타일 —
+             회색 트랙·높이 35px 동일 + 선택(is-on) 시 tm-mode-switch와 동일한
+             배경(#f9e0e0)·테두리(#e6b1b1) + 흰 글자, 글자 굵기 200 통일이라
+             선택해도 크기 변동 없음): [실적보이기] 마스터 토글 +
              분기별 [분기 라벨 / 월 버튼 3개] 2행 그룹.
              눌러짐(is-on) 상태 = 해당 컬럼이 표에 보이는 상태. -->
         <div class="tm-mode-bar">
@@ -82,32 +87,27 @@
                 <button type="button" class="tm-ct-month" data-month="12" aria-pressed="false">12월</button>
               </div>
             </div>
-            <!-- 간단히보기: 위아래(분기 라벨+월 행)를 통합한 한 칸 버튼, 4Q 뒤.
-                 문구는 상태에 따라 토글(간단히보기 ↔ 자세히보기, applyDeptColumns) -->
-            <button type="button" class="tm-ct-simple" aria-pressed="false">간단히보기</button>
+            <!-- 간단히보기/자세히보기 토글: 위아래(분기 라벨+월 행)를 통합한 한
+                 칸 버튼, 4Q 뒤. 문구는 "누르면 할 동작"을 나타내며 클릭마다
+                 바뀐다(applyDeptColumns): 로딩 시 5개 컬럼 숨김 = "자세히보기"
+                 (누르면 보임), 누른 후 컬럼 보임 = "간단히보기"(누르면 숨김). -->
+            <button type="button" class="tm-ct-simple" aria-pressed="false">자세히보기</button>
           </div>
         </div>
 
-        <!-- 목표년도 폼: 라벨 클릭 시 [인풋|수정]으로 펼쳐지고, 수정 버튼으로 검증 후
-             저장(parameters target_year). 저장값은 과제추가 모달 계획년도 기본값
-             (개인 화면과 동일한 전역 파라미터) -->
-        <div class="tm-goal-year" id="tm-goal-year-group" role="group" aria-label="목표년도">
-          <span class="tm-goal-year-label" id="tm-goal-year-label" title="클릭하여 편집" tabindex="0" role="button">목표년도</span>
-          <!-- 값 전달용 단원: 화면에는 표시하지 않음(hidden). 저장된 목표년도는
-               수정을 누르면 인풋에 채워서 보여준다 -->
-          <span class="tm-goal-year-value" id="tm-goal-year-value" hidden>-</span>
-          <input
-            id="tm-goal-year"
-            type="text"
-            inputmode="numeric"
-            maxlength="4"
-            placeholder="2026"
-            autocomplete="off"
-            aria-label="목표년도 - 과제추가 모달 계획년도 기본값"
-          >
-          <button type="button" id="tm-goal-year-save" class="tm-goal-year-save">수정</button>
+        <!-- 목표년도 수정 폼은 기준정보 관리 화면(tool_kit)으로 이동했습니다.
+             저장값(parameters target_year)은 부서 과제 추가 시 계획년도로
+             task_manager.js가 API로 조회해 사용합니다. -->
+        <!-- 부서 화면: [보기/편집] 슬라이드 토글(원래 "과제추가" 버튼 자리 재사용).
+             기본(보기모드) = "보기" 활성(thumb 왼쪽) / "편집" 클릭 → 편집모드(thumb 오른쪽).
+             thumb는 활성 세그먼트 뒤를 하얗게 채우는 슬라이드 블록, 클릭한 세그먼트로
+             모드가 바로 설정됩니다. 로직: task_manager.js applyDeptEditMode/toggleDeptEditMode.
+             (개인 화면 task_indi의 동일 id 버튼은 "과제추가"=모달 열기 동작 유지 — TABLE로 분기) -->
+        <div class="tm-mode-switch" id="tm-add" role="group" aria-label="보기/편집 모드 전환">
+          <span class="tm-mode-thumb" aria-hidden="true"></span>
+          <button type="button" class="tm-mode-opt is-active" data-mode="view" aria-pressed="true">보기</button>
+          <button type="button" class="tm-mode-opt" data-mode="edit" aria-pressed="false">편집</button>
         </div>
-        <button type="button" id="tm-add" class="button button-primary tm-btn-add">과제추가</button>
         <!-- 개인 화면과 동일하게 일괄삭제/저장/취소 버튼을 숨긴다(행 단위 삭제만 사용) -->
         <button type="button" id="tm-delete" class="button button-danger" hidden>일괄삭제</button>
         <button type="button" id="tm-save" class="button button-quiet" hidden disabled>저장</button>
@@ -121,42 +121,106 @@
          (상단 툴바는 그대로 유지하며, 이 영역은 향후 콘텐츠용 자리잡기) -->
     <div class="tm-fullscreen-area" role="region" aria-label="과제 목록">
 
-      <div class="dept-task-list">
+      <!-- dept-view-mode: 초기값 = 보기모드(편집 컨트롤 숨김) — JS applyDeptEditMode가 토글 -->
+      <div class="dept-task-list dept-view-mode">
         <!-- 나의 생각 -->
         <table class="dept_task-table">
           <!-- data-col: 컬럼 이름 식별자 — 헤더/데이터 행의 셀에 같은 이름으로 부여됩니다.
-               CSS의 "컬럼 너비 조정" 블록(tm_fullscreen_area.css)과 컬럼별 스타일 분기가
-               이 속성을 키로 사용합니다. -->
+               컬럼별 스타일 분기(테두리 등)가 이 속성을 키로 사용합니다.
+               컬럼 크기(고정)는 헤더 1행 th의 너비 클래스(dept-cw-*)가 결정합니다:
+               tm_fullscreen_area.css의 "컬럼 크기(고정) — 직접 조정 영역" 블록. -->
+          <colgroup>
+            <!-- col = 템플릿 순서대로 컬럼에 매핑(29개 col = 1~29번 컬럼): applyDeptColumns가
+                 숨겨지는 컬럼의 col은 함께 제거해 매핑을 유지합니다(셀이 숨겨지며 표가
+                 재배치될 때 col도 같이 제거해야 합니다). 너비는 CSS "컬럼 크기(고정) —
+                 직접 조정 영역" 규칙이 결정(col 규칙이 th보다 우선; 클래스는 너비 규칙
+                 키이자 JS 식별 키)입니다.
+                 (30~34번 — 상태/진도/생성일/최종수정시각/과제번호 — 은 col 없음: 너비는
+                  th 규칙, 생성일/최종수정시각/과제번호는 숨겨지면 컬럼이 통째로 사라집니다.
+                  과제번호는 맨 뒤 컬럼 — 사용자 지시.) -->
+            <!-- placeholder col(라인/분임조/계획연도): 너비 규칙 없음 — 너비는 헤더 th
+                 규칙이 결정(단일 출처). 라인/분임조: 조직 필터(hideOrg)로 제거,
+                 계획연도: 간단히보기로 제거. -->
+            <col class="dept-cw-line">
+            <col class="dept-cw-sdwt">
+            <col class="dept-cw-year">
+            <!-- 서브컬럼 col(과제분류 대/중/소 · BM/기간 · 목표 경영/도전): 이 7개 컬럼의
+                 개별 너비 규칙. 그룹 헤더 th(과제분류/BM/목표)는 라벨 칸일 뿐입니다. -->
+            <col class="dept-cw-eff1">
+            <col class="dept-cw-eff2">
+            <col class="dept-cw-eff3">
+            <col class="dept-cw-bm">
+            <col class="dept-cw-bm_date">
+            <col class="dept-cw-target">
+            <col class="dept-cw-challenge">
+            <!-- placeholder col(단위~구분): 너비 규칙 없음 — 너비는 헤더 th 규칙이 결정
+                 (단일 출처). 숨겨지지 않음 → 항상 유지.
+                 진행 중인 업무(subject): 너비는 JS가 결정(남는 너비 채움). -->
+            <col class="dept-cw-unit">
+            <col class="dept-cw-subject">
+            <col class="dept-cw-priority">
+            <col class="dept-cw-weight">
+            <col class="dept-cw-owner">
+            <col class="dept-cw-target_date">
+            <col class="dept-cw-exec">
+            <!-- 월 col(1월~12월): 각 월 개별 너비 규칙(dept-cw-m1~m12 — 사용자 조정 영역).
+                 숨겨지는 월: col 제거(applyDeptColumns). 분기 헤더(1Q~4Q)는 너비 규칙
+                 없음 — 보이는 월 col 너비들의 합으로 자동 결정(colspan은 보이는 월 수만큼
+                 applyDeptColumns가 조정). -->
+            <col class="dept-cw-m1">
+            <col class="dept-cw-m2">
+            <col class="dept-cw-m3">
+            <col class="dept-cw-m4">
+            <col class="dept-cw-m5">
+            <col class="dept-cw-m6">
+            <col class="dept-cw-m7">
+            <col class="dept-cw-m8">
+            <col class="dept-cw-m9">
+            <col class="dept-cw-m10">
+            <col class="dept-cw-m11">
+            <col class="dept-cw-m12">
+          </colgroup>
           <thead>
             <tr>
-              <th rowSpan="2" data-col="line">라인</th>
-              <th rowSpan="2" data-col="sdwt">분임조</th>
-              <th rowSpan="2" data-simple="year" data-col="year">계획연도</th>
-              <th rowSpan="2" data-simple="cre_date" data-col="cre_date">생성일</th>
-              <th colspan="3">Cartegry</th>
-              <th rowSpan="2" data-simple="task_no" data-col="task_no">과제번호</th>
-              <th rowSpan="2" data-col="subject">과제제목</th>
-              <th rowSpan="2" data-col="items">액션 아이템</th>
-              <th rowSpan="2" data-col="priority">중요도</th>
-              <th rowSpan="2" data-col="owner">담당자</th>
-              <th rowSpan="2" data-col="bm">BM</th>
-              <th rowSpan="2" data-col="target">목표</th>
-              <th rowSpan="2" data-col="challenge">도전</th>
-              <th rowSpan="2" data-col="unit">단위</th>
-              <th rowSpan="2" data-col="exec">실적입력</th>
-              <th colspan="3" data-quarter="1">1Q</th>
-              <th colspan="3" data-quarter="2">2Q</th>
-              <th colspan="3" data-quarter="3">3Q</th>
-              <th colspan="3" data-quarter="4">4Q</th>
-              <th rowSpan="2" data-col="status">상태</th>
-              <th rowSpan="2" data-col="progress">진도</th>
-              <th rowSpan="2" data-simple="created_at" data-col="created_at">생성시각</th>
-              <th rowSpan="2" data-simple="updated_at" data-col="updated_at">최종수정시각</th>
+              <th rowSpan="2" data-col="line" class="dept-cw-line">라인</th>
+              <th rowSpan="2" data-col="sdwt" class="dept-cw-sdwt">분임조</th>
+              <th rowSpan="2" data-simple="year" data-col="year" class="dept-cw-year">계획연도</th>
+              <th colspan="3">과제분류</th>
+              <th colSpan="2">BM</th>
+              <th colSpan="2" id="tm-goal-head">목표</th>
+              <th rowSpan="2" data-col="unit" class="dept-cw-unit">단위</th>
+              <th rowSpan="2" data-col="subject" class="dept-cw-subject">진행 중인 업무</th>
+              <th rowSpan="2" data-col="priority" class="dept-cw-priority">중요도</th>
+              <th rowSpan="2" data-col="weight" class="dept-cw-weight">가중치</th>
+              <th rowSpan="2" data-col="owner" class="dept-cw-owner">담당자</th>
+              <th rowSpan="2" data-col="target_date" class="dept-cw-target_date">납기</th>
+              <!-- 구분: 평소에 숨김 — 월별/분기 view와 함께 표시(보여지는 월이
+                   하나라도 있으면 표시: 실적보기/월별보기/쿼터보기 — JS
+                   applyDeptColumns 2-3) -->
+              <th rowSpan="2" data-col="exec" class="dept-cw-exec">구분</th>
+              <th colspan="3" data-quarter="1" class="dept-cw-quarter">1Q</th>
+              <th colspan="3" data-quarter="2" class="dept-cw-quarter">2Q</th>
+              <th colspan="3" data-quarter="3" class="dept-cw-quarter">3Q</th>
+              <th colspan="3" data-quarter="4" class="dept-cw-quarter">4Q</th>
+              <th rowSpan="2" data-col="status" class="dept-cw-status">상태</th>
+              <th rowSpan="2" data-col="progress" class="dept-cw-progress">진도</th>
+              <!-- 생성일: 원래 자리(계획연도 뒤)에서 기존 생성시각 자리(진도↔최종수정시각
+                   사이)로 이동(사용자 지시 — 생성시각 컬럼은 제거). 그룹 병합 동작은
+                   유지됩니다(그룹 첫 행에만 그림, rowSpan=그룹 행 수). -->
+              <th rowSpan="2" data-simple="cre_date" data-col="cre_date" class="dept-cw-cre_date">생성일</th>
+              <th rowSpan="2" data-simple="updated_at" data-col="updated_at" class="dept-cw-updated_at">최종수정시각</th>
+              <!-- 과제번호: 맨 뒤 컬럼으로 이동(사용자 지시) — 서버 자동 발급 읽기 전용,
+                   간단히보기로 숨길 수 있음(col 없음 — 너비는 th 규칙). -->
+              <th rowSpan="2" data-simple="task_no" data-col="task_no" class="dept-cw-task_no">과제번호</th>
             </tr>
             <tr>
-              <th data-col="eff1">효과1</th>
-              <th data-col="eff2">효과2</th>
-              <th data-col="eff3">효과3</th>
+              <th data-col="eff1">대분류</th>
+              <th data-col="eff2">중분류</th>
+              <th data-col="eff3">소분류</th>
+              <th data-col="bm">BM</th>
+              <th data-col="bm_date">기간</th>
+              <th data-col="target">경영</th>
+              <th data-col="challenge">도전</th>
               <th data-month="1" data-col="month">1월</th>
               <th data-month="2" data-col="month">2월</th>
               <th data-month="3" data-col="month">3월</th>
@@ -172,20 +236,25 @@
             </tr>
           </thead>
           <tbody id="tm-task-list">
-            <!-- 빈 행(1행): 헤더의 33개 리프 컬럼과 같은 순서로 빈 td를 배치합니다. -->
-            <tr>
-              <!-- 라인/분임조/계획연도/생성일 -->
-              <td colSpan="8"></td>
+            <!-- 빈 행(1행): 헤더의 34개 리프 컬럼과 같은 순서로 빈 td를 배치합니다. -->
+            <tr class="dept-add-row">
+              <!-- [새로운 업무 추가하기] 템플릿 행: 보기모드(.dept-view-mode .dept-add-row)에서 통째로 숨김 -->
+              <!-- 첫 칸: 라인/분임조/계획연도/과제분류(3)/BM/BM기간/목표(경영/도전)/단위
+                   = 11칸(과제번호는 맨 뒤로 이동). button-cell = 진행 중인 업무 칸. -->
+              <td colSpan="11"></td>
               <td class="button-cell">  
                 <button type="button" class="button button-primary tm-add-dept-item">
                   <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
                     fill="currentColor" viewBox="0 0 24 24" >
-                    <!--Boxicons v4.0.0 https://boxicons.com | License  https://docs.boxicons.com/free-->
-                    <path d="M20 8h-4V4c0-1.1-.9-2-2-2h-4c-1.1 0-2 .9-2 2v4H4c-1.1 0-2 .9-2 2v4c0 1.1.9 2 2 2h4v4c0 1.1.9 2 2 2h4c1.1 0 2-.9 2-2v-4h4c1.1 0 2-.9 2-2v-4c0-1.1-.9-2-2-2m0 6h-5c-.55 0-1 .45-1 1v5h-4v-5c0-.55-.45-1-1-1H4v-4h5c.55 0 1-.45 1-1V4h4v5c0 .55.45 1 1 1h5z"></path>
+                    <!--Boxicons v4.0.2 https://boxicons.com | License  https://docs.boxicons.com/free-->
+                    <path d="M21 5v4h-2V5H5v4H3V5c0-1.1.9-2 2-2h14c1.1 0 2 .9 2 2"></path><path d="M22 13h-1v6c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2v-6H2v-2h20zM5 19h14v-6H5z"></path>
                   </svg>
+                  <span class="tm-add-dept-caption">새로운 업무 추가하기</span>
                 </button>            
               </td>
-              <td colSpan="24"></td>
+              <!-- 마지막 칸: 중요도/가중치/담당자/납기/구분 + 12개월 + 상태/진도/
+                   생성일/최종수정시각/과제번호 = 22칸 -->
+              <td colSpan="22"></td>
             </tr>
           </tbody>
         </table>

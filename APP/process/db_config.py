@@ -91,16 +91,21 @@ COL_TASK_DEPT = [
     "eff_level2",    # 효과파악 중분류
     "eff_level3",    # 효과파악 소분류    
     "dept_task_no",  # 부서과제 번호
+    "group_no",      # 과제 그룹 번호: 원본 과제=자기 과제번호 (구 중복 행=부모 상속)
+    "prc_group",     # 관련 프로세스 그룹
     "subject",       # 과제 제목
     "description",   # 과제 설명
     "task_items",    # 아이템 항목 : Indi task_no 연동
     "dept_owner",    # 과제주인
     "co-worker",     # 공동 작업자
     "priority",      # 과제 우선순위: 상/중/하
+    "weight",        # 과제 가중치
     "bm_value",      # BM 값
     "bm_unit",       # BM 단위
+    "bm_date",       # BM 기준일
     "target_value1",  # 목표 값
     "target_value2",  # 목표 값 : 도전
+    "target_date" ,   # 목표 완료일,
     "t1",      # 1 월 목표값
     "t2",      # 2 월 목표값
     "t3",      # 3 월 목표값
@@ -129,6 +134,8 @@ COL_TASK_DEPT = [
     "progress",      # 과제 총 진행상황 %
     "created_at",    # 과제 생성 시각
     "updated_at",    # 과제 수정 시각
+    "year_result",   # 년간 최종 결과
+    "sort_order",    # 보기모드 분류 블록 수동 정렬 순서(그룹 내 행 동일 값, ''=미설정→자동정렬)
 ]
 COL_TASK_INDI = [
     "line",          # 소속 라인
@@ -157,6 +164,7 @@ COL_TASK_INDI = [
     "result_sDate",  # 결과 시작일
     "result_eDate",  # 결과 종료일
     "dept_flag",     # 부서과제 연결 플래그
+    "dept_sign",     # 부서과제 서명 : S=요청옴, Y=승인함 R=거부함   <- 부서과제 플래그가 Y로 바뀌면 dept_flag=Y변경, 플래그가 N으로 바뀌면 dept_flag=N
 ]
 COL_TASK_SUB = [
     "no",            # 항목 고유 번호
@@ -173,6 +181,8 @@ COL_TASK_SUB = [
 ]
 
 COL_EFF_LEVEL = [
+    "line",          # 설정 라인
+    "sdwt",          # 설정 분임조
     "eff_level1",    # 효과파악 대분류
     "eff_level2",    # 효과파악 중분류
     "eff_level3",    # 효과파악 소분류      
@@ -187,24 +197,11 @@ A_PARAMS = [
         "value" : datetime.now().year
     }
 ]
-A_LEVEL1 = ["생산","생산","생산","생산",
-            "혁신","혁신","혁신","혁신",
-            "품질","품질","품질",
-            "DX","DX","DX","DX" ,
-            ]
-A_LEVEL2 = ["효율","효율","생산성","생산성",  
-            "COEN","부품","설비","부품",
-            "불량","불량","불량", 
-            "자동화","자동화","자동화","자동화",          
-            ] 
-A_LEVEL3 = ["성능효율","정지로스","UPEH","WPD",            
-            "원가절감","개조개선","셋업/이설","부품공급",
-            "WF-LOSS","DEFECT","ITL'K",
-            "업무단축","업무자동","GPM관리","EFO자동",
-            ]
-
-
-
+B_LINE = ['S5', 'S5', 'S5', 'S5', 'S5', 'S5', 'S5', 'S5', 'S5', 'S5', 'S5', 'S5', 'S5', 'S5', 'S5', 'S5']
+B_SDWT = ['ASTRO_S5', 'ASTRO_S5', 'ASTRO_S5', 'ASTRO_S5', 'ASTRO_S5', 'ASTRO_S5', 'ASTRO_S5', 'ASTRO_S5', 'ASTRO_S5', 'ASTRO_S5', 'ASTRO_S5', 'ASTRO_S5', 'ASTRO_S5', 'ASTRO_S5', 'ASTRO_S5', 'ASTRO_S5']
+B_LEVEL1 = ['생산', '생산', '생산', '생산', '생산', '생산', '품질', '품질', '품질', '품질', '품질', '혁신', '혁신', '혁신', '혁신', '혁신']
+B_LEVEL2 = ['종합효율', '종합효율', '종합효율', '종합효율', '환경안전', '셋업/철거', 'WF Loss', '품질사고', '품질이슈(Human)', '고질인터락', 'DX', '원가', 'NPW총량', '개선', '제약', '학습/세미나'] 
+B_LEVEL3 = ['종합효율', '성능효율', 'PM-MTTP', 'PM-NSP', '환경안전', '셋업/철거', 'WF Loss', '품질사고', '품질이슈(Human)', '고질인터락', 'DX', '원가', 'NPW총량', '개선', '제약', '학습/세미나']
 
 
 
@@ -231,7 +228,6 @@ DB3 = {
     "DB_NAME": DB_TASK,
     "TB_NAME": [TB_TASK_DEPT, TB_TASK_INDI, TB_EFF_LEVEL, TB_TASK_SUB, TB_PARAMS],
     "COLS": {TB_TASK_DEPT: COL_TASK_DEPT, TB_TASK_INDI: COL_TASK_INDI, TB_EFF_LEVEL: COL_EFF_LEVEL, TB_TASK_SUB: COL_TASK_SUB, TB_PARAMS: COL_PARAM},
-    # 부서과제는 스키마 재편으로 task_no 대신 dept_task_no가 번호 컬럼입니다.
     "UNIQUE": {TB_TASK_DEPT: ["dept_task_no"], TB_TASK_INDI: ["task_no"], TB_TASK_SUB:["no"], TB_EFF_LEVEL: ["row_id"], TB_PARAMS: ["name"]}
 }
 DB4 = {

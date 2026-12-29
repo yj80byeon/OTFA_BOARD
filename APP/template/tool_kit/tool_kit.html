@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}기준정보 관리 - Python 스케줄러{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/tool_kit.css">{% endblock %}
+{% block scripts %}<script src="/static/js/tool_kit.js" defer></script>{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">TOOL KIT</p>
+    <h1>기준정보 관리</h1>
+  </div>
+  <!-- 부서 -> 라인 -> 분임조 종속 필터: 제목 오른쪽 끝에 배치합니다.
+       각 셀렉터는 별도 라벨 없이 "전체"(값 "") 상태일 때 자기 라벨을 표시합니다. -->
+  <div class="tk-filters" aria-label="부서/라인/분임조 필터">
+    <!-- 목표년도 수정 폼(과제 부서/개인 화면 툴바에서 이동): 라벨 클릭 시
+         [인풋|수정]으로 펼쳐지고, 수정 버튼으로 검증 후 저장합니다.
+         저장값(parameters target_year)은 과제 페이지의 과제추가 모달
+         계획년도 기본값으로 사용됩니다. 부서 셀렉터 왼쪽에 설치합니다. -->
+    <div class="tk-goal-year" id="tk-goal-year-group" role="group" aria-label="목표년도">
+      <span class="tk-goal-year-label" id="tk-goal-year-label" title="클릭하여 편집" tabindex="0" role="button">목표년도</span>
+      <!-- 값 전달용 단원: 화면에는 표시하지 않음(hidden). 저장된 목표년도는
+           수정을 누르면 인풋에 채워서 보여준다 -->
+      <span class="tk-goal-year-value" id="tk-goal-year-value" hidden>-</span>
+      <input
+        id="tk-goal-year"
+        type="text"
+        inputmode="numeric"
+        maxlength="4"
+        placeholder="2026"
+        autocomplete="off"
+        aria-label="목표년도 - 과제추가 모달 계획년도 기본값"
+      >
+      <button type="button" id="tk-goal-year-save" class="tk-goal-year-save">수정</button>
+    </div>
+    <select id="tk-filter-dept" class="tk-filter-select" aria-label="부서">
+      <option value="">부서</option>
+    </select>
+    <select id="tk-filter-line" class="tk-filter-select" aria-label="라인">
+      <option value="">라인</option>
+    </select>
+    <select id="tk-filter-sdwt" class="tk-filter-select" aria-label="분임조">
+      <option value="">분임조</option>
+    </select>
+  </div>
+</section>
+
+<!-- 두 카드(부서/라인/분임조, 효과파악 분류)는 가로(2열)로 나란히 배치합니다. -->
+<div class="tk-grid">
+  <section class="panel tk-card" data-table="dept">
+    <div class="panel-heading">
+      <div>
+        <h2>부서 / 라인 / 분임조</h2>
+      </div>
+      <div class="tk-card-actions">
+        <button class="button button-quiet button-small tk-refresh" type="button">새로고침</button>
+        <button class="button button-primary button-small tk-add" type="button">행 추가</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <!-- JavaScript가 목록 API 응답으로 표 내용을 채웁니다. -->
+      <table>
+        <thead>
+          <tr>
+            <th data-sort-key="dept">부서</th>
+            <th data-sort-key="line">라인</th>
+            <th data-sort-key="sdwt">분임조</th>
+            <th class="tk-th-actions">관리</th>
+          </tr>
+        </thead>
+        <tbody class="tk-tbody">
+          <tr><td class="empty-state" colspan="4">데이터를 불러오는 중입니다.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel tk-card" data-table="eff">
+    <div class="panel-heading">
+      <div>
+        <h2>효과파악 분류</h2>
+      </div>
+      <div class="tk-card-actions">
+        <button class="button button-quiet button-small tk-refresh" type="button">새로고침</button>
+        <button class="button button-primary button-small tk-add" type="button">행 추가</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-sort-key="line">라인</th>
+            <th data-sort-key="sdwt">분임조</th>
+            <th data-sort-key="eff_level1">대분류</th>
+            <th data-sort-key="eff_level2">중분류</th>
+            <th data-sort-key="eff_level3">소분류</th>
+            <th class="tk-th-actions">관리</th>
+          </tr>
+        </thead>
+        <tbody class="tk-tbody">
+          <tr><td class="empty-state" colspan="6">데이터를 불러오는 중입니다.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

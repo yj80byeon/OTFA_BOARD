@@ -19,7 +19,6 @@
   const yearSelect = document.getElementById("tb-year");
   const refreshButton = document.getElementById("tb-refresh");
   const errorBox = document.getElementById("tb-error");
-  const scopeNote = document.getElementById("tb-scope-note");
   const charts = {};
 
   function showError(message) {
@@ -56,16 +55,6 @@
   }
 
   // ---------- 제목줄/필터 ----------
-
-  function renderScopeNote(data) {
-    if (data.role === "admin") {
-      scopeNote.textContent =
-        `관리자 기준: ${data.year}년 전체 과제 ${data.kpis.total}건 · 오늘 ${data.today}`;
-    } else {
-      scopeNote.textContent =
-        `내 기준: 담당/협력 과제 ${data.kpis.total}건 · 오늘 ${data.today}`;
-    }
-  }
 
   function renderYearOptions(data) {
     const years = data.years.length ? data.years : (data.year ? [data.year] : []);
@@ -414,7 +403,6 @@
       const data = await window.requestJson(`${API_BASE}${query}`);
       clearError();
       renderYearOptions(data);
-      renderScopeNote(data);
       renderKpis(data);
       renderStatusChart(data);
       renderCategoryChart(data);

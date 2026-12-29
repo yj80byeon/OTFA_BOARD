@@ -1,4 +1,9 @@
 {% extends "base.html" %}
+{# 보기 모드(개인/관리자): base.html과 동일 규칙으로 계산합니다(자식 템플릿은
+   부모의 set을 물려받지 않으므로 각 화면에서 다시 계산). 관리자 모드에서는
+   제목줄 오른쪽 조회 범위 셀렉터(기본 '전체'=모든 과제, 분임원 선택=그 사람
+   담당 업무)가 렌더됩니다. #}
+{% set view_mode = "admin" if (user and user.level in ("super", "admin") and request.session.get("tm_view_mode") == "admin") else "personal" %}
 {% block title %}개인 과제 관리 - Python 스케줄러{% endblock %}
 {% block styles %}<link rel="stylesheet" href="/static/css/task_manager.css">
 <link rel="stylesheet" href="/static/css/task_gantt.css">{% endblock %}
@@ -9,22 +14,25 @@
   <div>
     <p class="eyebrow">TASK MANAGER</p>
     <h1 class="tm-title-row">개인 과제 관리</h1>
-    <p class="muted">자신의 과제를 등록하고 목표와 실적, 스케쥴을 관리합니다.</p>
   </div>
-  <!-- 제목줄 오른쪽: 관리자 보기 체크박스(관리자 전용, 기본 체크 해제) +
-       요약 썸네일 스트립. 체크 해제 시 담당자/협력자인 과제만, 체크 시
-       전체 과제를 조회 대상으로 합니다. 스트립 칸은 내 업무/협업/진행중/
-       시작전·미설정/보류·취소/완료(라벨 위, 개수 아래)이며 클릭 시 해당
-       필터로 목록을 조회합니다(토글 해제 없음). 색은 현재 범위를 나타냅니다
-       (내 업무=그린, 협업=바이올렛). 개수는 task_manager.js가
+  <!-- 제목줄 오른쪽: 조회 범위 셀렉터(관리자 모드 전용) + 요약 썸네일 스트립.
+       조회 범위 셀렉터(옛 '관리자 보기' 체크박스 통합): 관리자 모드에서는
+       기본이 '전체'이고 모든 과제를 조회하며 썸네일도 전체 기준으로 집계
+       합니다(체크박스 체크와 동일). 분임원 이름을 선택하면 그 사람이
+       과제주인인 업무만 조회합니다(task_manager.js가 modal_options의
+       coworkers로 채우며, 동일 분임조 소속 분임원만 나열 — 분임원이 없으면
+       셀렉터는 숨김 상태 유지, 값은 '전체'로 전체 조회). 개인 모드에서는
+       셀렉터가 없고 서버도 admin_view/member 파라미터를 무시 — 담당/협력
+       범위 유지('내 업무' 라벨·집계 그대로).
+       스트립 칸1 라벨은 셀렉터에 따라 '전체 업무'/'ooo 업무'로 바뀌고
+       개수·상태 버킷 카운트도 해당 범위로 집계됩니다(협업 칸은 본인 협업
+       기준 유지). 칸은 전체 업무(또는 ooo 업무)/협업/진행중/시작전·미설정/
+       보류·취소/완료(라벨 위, 개수 아래)이며 클릭 시 해당 필터로 목록을
+       조회합니다(토글 해제 없음). 색은 현재 범위를 나타냅니다
+       (칸1=그린, 협업=바이올렛). 개수는 task_manager.js가
        /api/task_indi/summary 로 채웁니다. -->
   <div class="tm-head-right">
-    {% if user["level"] in ("super", "admin") %}
-    <label class="tm-admin-view" title="체크 시 전체 과제 목록을 조회합니다">
-      <input type="checkbox" id="tm-admin-view">
-      관리자 보기
-    </label>
-    {% endif %}
+
     <div class="tm-head-thumbs tm-scope-mine" id="tm-head-thumbs" role="group" aria-label="과제 요약 썸네일">
     <button
       type="button"
@@ -33,7 +41,7 @@
       aria-pressed="true"
       title="클릭: 내 업무 기준 상태 집계 보기"
     >
-      <span class="tm-thumb-label">내 업무</span>
+      <span class="tm-thumb-label" id="tm-thumb-mine-label">내 업무</span>
       <span class="tm-thumb-value" id="tm-thumb-mine">-</span>
     </button>
     <button
@@ -114,6 +122,11 @@
           <div class="tm-field-options" id="tm-field-options" aria-label="검색할 컬럼 선택"></div>
         </details>
       </div>
+      <!-- 새로 배정 받은 TASK 배너: 배정 수락대기 TASK가 있을 때만 표시됩니다.
+           문구: "새로 배정 받은 TASK가 N개 있습니다."(개수는 task_requests 조회).
+           위치: 툴바 가운데(검색 컬럼 그룹과 버튼 그룹 사이) — 빨간 버튼.
+           클릭하면 받은 과제 제목 리스트 모달을 엽니다(JS refreshRequestBanner). -->
+      <button type="button" id="tm-request-banner" class="tm-request-banner" hidden></button>
       <div class="tm-toolbar-buttons">
 
         <!-- 모드 표시줄 + 페이지 네비게이션 -->
@@ -135,24 +148,9 @@
           </nav>
         </div>
 
-        <!-- 목표년도 폼: 라벨 클릭 시 [인풋|수정]으로 펼쳐지고, 수정 버튼으로 검증 후
-             저장(parameters target_year). 저장값은 과제추가 모달 계획년도 기본값 -->
-        <div class="tm-goal-year" id="tm-goal-year-group" role="group" aria-label="목표년도">
-          <span class="tm-goal-year-label" id="tm-goal-year-label" title="클릭하여 편집" tabindex="0" role="button">목표년도</span>
-          <!-- 값 전달용 단원: 화면에는 표시하지 않음(hidden). 저장된 목표년도는
-               수정을 누르면 인풋에 채워서 보여준다 -->
-          <span class="tm-goal-year-value" id="tm-goal-year-value" hidden>-</span>
-          <input
-            id="tm-goal-year"
-            type="text"
-            inputmode="numeric"
-            maxlength="4"
-            placeholder="2026"
-            autocomplete="off"
-            aria-label="목표년도 - 과제추가 모달 계획년도 기본값"
-          >
-          <button type="button" id="tm-goal-year-save" class="tm-goal-year-save">수정</button>
-        </div>
+        <!-- 목표년도 수정 폼은 기준정보 관리 화면(tool_kit)으로 이동했습니다.
+             저장값(parameters target_year)은 과제추가 모달 계획년도 기본값으로
+             task_manager.js가 API로 조회해 사용합니다. -->
         <button type="button" id="tm-add" class="button button-primary tm-btn-add">과제추가</button>
         <!-- 개인 화면에서는 일괄삭제/저장/취소 버튼을 숨긴다(행 단위 삭제만 사용) -->
         <button type="button" id="tm-delete" class="button button-danger" hidden>일괄삭제</button>
@@ -310,6 +308,10 @@
     <div id="tm-form-fields" class="tm-form-fields"></div>
     <div class="tm-form-actions">
       <button type="button" id="tm-form-cancel" class="button button-quiet">취소</button>
+      <!-- 거절 버튼: "받은 과제 요청" 컨텍스트에서만 표시(나머지에서는 숨김) —
+           요청을 거절합니다. 저장=수락(나의 과제로 등록), 취소=보류
+           (JS openFormModal의 requestCtx 참조). -->
+      <button type="button" id="tm-form-reject" class="button button-danger" hidden>거절</button>
       <button type="submit" id="tm-form-submit" class="button button-primary">저장</button>
     </div>
   </form>

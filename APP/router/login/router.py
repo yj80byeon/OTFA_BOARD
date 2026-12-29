@@ -15,7 +15,7 @@ router = APIRouter(prefix=prefix, tags=["login"])
 async def login_page(request: Request):
     """비로그인 사용자에게 로그인 또는 첫 관리자 화면을 보여줍니다."""
     if request.app.state.sessions.current_user(request):
-        return RedirectResponse("/schedule/job_ui", status_code=303)
+        return RedirectResponse("/task_manager/dept", status_code=303)
     return request.app.state.templates.TemplateResponse(
         request=request,
         name="login/login.html",
@@ -205,3 +205,24 @@ async def logout(request: Request):
     require_csrf(request)
     request.app.state.sessions.end(request)
     return {"ok": True}
+
+
+@router.post("/api/view-mode")
+async def set_view_mode(payload: ViewModeRequest, request: Request):
+    """관리자 이상 권한자의 개인/관리자 보기 모드를 세션에 저장합니다.
+
+    상단바 스위치(개인/관리자)가 호출합니다. 모드값은 세션 쿠키에 담기고
+    각 화면/목록 API가 참고합니다(기본=개인). 메뉴는 템플릿이, 조회 범위는
+    API가 모드에 따라 결정하며 수정/삭제 권한은 계정 레벨을 유지합니다.
+    """
+    require_csrf(request)
+    user = request.app.state.sessions.current_user(request)
+    if user is None:
+        raise HTTPException(status_code=401, detail="로그인이 필요합니다.")
+    mode = str(payload.mode or "").strip().lower()
+    if mode not in {"personal", "admin"}:
+        raise HTTPException(status_code=400, detail="올바르지 않은 보기 모드입니다.")
+    if user["level"] not in {"super", "admin"}:
+        raise HTTPException(status_code=403, detail="관리자 이상 권한만 보기 모드를 전환할 수 있습니다.")
+    request.session["tm_view_mode"] = mode
+    return {"ok": True, "mode": mode}

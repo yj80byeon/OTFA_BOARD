@@ -1,18 +1,17 @@
 {% extends "base.html" %}
 {% block title %}과제 칸반 보드 - Python 스케줄러{% endblock %}
 {% block styles %}
-<link rel="stylesheet" href="/static/css/task_board.css?v=1">
-<link rel="stylesheet" href="/static/css/task_kanban.css?v=1">
+<link rel="stylesheet" href="/static/css/task_board.css">
+<link rel="stylesheet" href="/static/css/task_kanban.css">
 {% endblock %}
 {% block scripts %}
-<script src="/static/js/task_kanban.js?v=1" defer></script>
+<script src="/static/js/task_kanban.js" defer></script>
 {% endblock %}
 {% block content %}
 <section class="page-heading tb-heading">
   <div>
     <p class="eyebrow">TASK KANBAN</p>
     <h1>과제 칸반 보드</h1>
-    <p class="muted" id="tk-scope-note">현황을 불러오는 중입니다...</p>
   </div>
   <div class="tb-filters">
     <label class="tb-filter-label" for="tk-year">계획년도</label>

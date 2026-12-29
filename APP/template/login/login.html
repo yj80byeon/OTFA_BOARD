@@ -20,13 +20,6 @@
   <main class="login-card">
     {% include "login/_header.html" %}
     <section class="account-page-content" data-slide-panel>
-    <p class="muted">
-      {% if needs_setup %}
-      처음 사용하기 위해 최고 관리자 계정을 생성합니다.
-      {% else %}
-      계정으로 로그인해 예약 작업을 관리하세요.
-      {% endif %}
-    </p>
     <form id="login-form" class="form-stack">
       <!-- 최초 실행일 때만 이름과 부서를 입력받습니다. -->
       {% if needs_setup %}

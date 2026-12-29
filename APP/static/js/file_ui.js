@@ -3,7 +3,6 @@
   const scriptList = document.querySelector('#script-list');
   const filterInput = document.querySelector('#script-filter');
   const editorTitle = document.querySelector('#editor-title');
-  const editorHint = document.querySelector('#editor-hint');
   const editorStatus = document.querySelector('#editor-status');
   const filenameField = document.querySelector('#script-filename-field');
   const filenameInput = document.querySelector('#script-filename');
@@ -139,7 +138,6 @@
     updateFilenameConflict();
     editorActions.hidden = true;
     editorTitle.textContent = '파일을 선택하세요';
-    editorHint.textContent = '선택한 파일의 내용이 여기에 표시됩니다.';
     codeInput.value = '';
     codeInput.readOnly = true;
     setStatus(message);
@@ -174,7 +172,6 @@
     filenameInput.readOnly = true;
     updateFilenameConflict();
     editorTitle.textContent = filename;
-    editorHint.textContent = 'USER_FILE에 저장된 Python 파일입니다.';
     codeInput.value = '';
     setStatus('파일을 불러오는 중입니다.');
 
@@ -262,7 +259,6 @@
     codeInput.value = '';
     codeInput.readOnly = false;
     editorTitle.textContent = '새 작업 파일';
-    editorHint.textContent = '저장 전에 Python 문법 검사를 통과해야 합니다.';
     setStatus('파일 이름과 Python 코드를 입력한 뒤 문법 검사를 해주세요.');
     filenameInput.focus();
   }
@@ -285,7 +281,6 @@
     codeInput.readOnly = false;
     editorActions.hidden = false;
     editorTitle.textContent = `편집: ${selectedFilename}`;
-    editorHint.textContent = '코드와 파일명을 수정한 뒤 문법 검사 후 저장하세요.';
     setStatus('편집한 내용은 문법 검사를 통과해야 저장할 수 있습니다.');
     filenameInput.focus();
   }
@@ -409,7 +404,6 @@
       }
       scriptList.value = originalFilename;
       editorTitle.textContent = originalFilename;
-      editorHint.textContent = 'USER_FILE에 저장된 Python 파일입니다.';
       editButton.disabled = false;
       originalFilename = '';
       originalCode = '';
@@ -436,7 +430,6 @@
     codeInput.readOnly = true;
     editButton.disabled = true;
     editorTitle.textContent = '파일을 선택하세요';
-    editorHint.textContent = '선택한 파일의 내용이 여기에 표시됩니다.';
     setStatus('파일 추가를 취소했습니다.');
   }
 

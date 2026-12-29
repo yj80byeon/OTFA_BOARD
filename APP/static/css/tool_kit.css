@@ -1,0 +1,265 @@
+/* 기준정보 관리 화면 스타일입니다.
+   두 카드(부서/라인/분임조, 효과파악 분류)를 가로로 배치하고
+   행 추가/편집에 쓰는 인라인 입력 행 모양을 정합니다. */
+
+/* 카드는 넓은 화면에서 2열로 나란히, 좁은 화면에서 1열로 쌓습니다.
+   부서/라인/분임조 카드(컬럼 4개)는 조금 좁게(2fr),
+   효과파악 분류 카드(컬럼 6개)는 조금 넓게(3fr) 배분합니다. */
+td{
+  padding: 4px 12px;
+}
+.tk-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .tk-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tk-card .panel-heading {
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+
+.tk-card-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+/* 편집/삭제/저장/취소 버튼: 나란히 배치하고, 좁은 칸에서도
+   글씨가 세로로 깨지지 않도록 버튼 너비를 보장합니다. */
+.tk-actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.tk-actions .button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* 관리 칸의 최소 너비: 버튼 두 개가 한 줄에 들어가도록 넓이를 보장합니다. */
+.tk-actions-cell {
+  min-width: 132px;
+}
+
+.tk-th-actions {
+  white-space: nowrap;
+  text-align: center;
+}
+
+/* 페이지 제목 오른쪽 끝의 부서/라인/분임조 필터입니다.
+   각 셀렉터는 "전체"(값 "")일 때 자기 라벨(부서/라인/분임조)을 표시합니다. */
+.tk-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.tk-filter-select {
+  min-width: 120px;
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1px solid #d0d5dd;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+}
+
+/* 라벨 상태(아직 아무 값도 고르지 않음)의 셀렉터는 글자를 옅게 보여줍니다. */
+.tk-filter-select.is-empty {
+  color: var(--muted);
+}
+
+/* ---------- 목표년도 폼(부서 셀렉터 왼쪽) ----------
+   과제 부서/개인 화면 툴바에서 이동해온 폼입니다. 평소 [라벨]만 표시하고,
+   목표년도를 누르면 [라벨|인풋|수정]로 애니메이션 전환. 수정 버튼은 누르면
+   저장하고 폼이 접힙니다. 저장값은 parameters(target_year)에 보관되고
+   과제 페이지의 과제추가 모달 계획년도 기본값이 됩니다. */
+.tk-goal-year {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  overflow: hidden;
+  max-height: 36px;
+}
+
+/* 라벨 단원 = 수정 모드 트리거(클릭·Enter·Space). 값 단원은 hidden이라 화면에 없음 */
+.tk-goal-year:not(.editing) .tk-goal-year-label {
+  cursor: pointer;
+}
+
+.tk-goal-year-label:focus-visible {
+  outline: 2px solid #9fc9ff;
+  outline-offset: -2px;
+}
+
+.tk-goal-year-label {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  background: #f3f5f7;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 200;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tk-goal-year:not(.editing) .tk-goal-year-label:hover {
+  background: #e9eef4;
+}
+
+/* 접기/펼침 단원 공통: 상태 전환 시 너비/투명도/패딩/경선을 애니메이션 */
+.tk-goal-year input,
+.tk-goal-year-save {
+  overflow: hidden;
+  white-space: nowrap;
+  /* flex 항목 기본 min-width:auto는 인풋 고유너비보다 좁게 접는 것을 막는다.
+     0으로 줘야 접힐 때 너비가 실제로 0이 되어 흔적 없이 사라진다. */
+  min-width: 0;
+  flex-shrink: 0; /* 단원 너비 고정: 펼칠 때 줄지 않고 접힐 때 남지 않는다 */
+  transition: width 0.25s ease, opacity 0.2s ease, padding 0.25s ease, border-left-width 0.25s ease;
+}
+
+/* 인풋 + 저장 버튼(수정 상태) */
+.tk-goal-year input {
+  width: 84px;
+  padding: 8px;
+  border: none;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 200;
+  text-align: center;
+}
+
+.tk-goal-year input:focus-visible {
+  outline: 2px solid #9fc9ff;
+  outline-offset: -2px;
+}
+
+.tk-goal-year-save {
+  padding: 8px 14px;
+  border: none;
+  border-left: 1px solid var(--line);
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 200;
+  cursor: pointer;
+}
+
+.tk-goal-year-save:hover:not(:disabled) {
+  background: #eef3f8;
+}
+
+.tk-goal-year-save:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 조회 상태(.editing 없음): 인풋 + 수정 버튼 접힘.
+   visibility를 지연 전환해 접힌 요소가 탭 포커스 순서에 남지 않게 한다. */
+.tk-goal-year:not(.editing) input,
+.tk-goal-year:not(.editing) .tk-goal-year-save {
+  width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  border-left-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: width 0.25s ease, opacity 0.2s ease, padding 0.25s ease, border-left-width 0.25s ease, visibility 0s linear 0.25s;
+}
+
+/* ---------- 행 추가 시 생기는 인라인 임시(드래프트) 행 ---------- */
+
+/* 임시 행은 표 맨 위에 옅은 노란색으로 쌓이며, 필터/정렬의 영향을 받지 않습니다. */
+tbody tr.tk-draft-row {
+  background: #fffbeb;
+}
+
+/* 임시 행의 셀 패딩을 좁혀서 입력 컨트롤가 셀 넓이를 꽉 채우게 합니다. */
+tbody tr.tk-draft-row td {
+  padding: 4px 6px;
+  border-bottom: 1px solid #f3e8c8;
+}
+
+/* 다만 관리 칸(저장/취소)은 데이터 행의 관리 칸(편집/삭제)과 서식을 맞춥니다:
+   같은 패딩, 같은 하단 테두리를 사용해 버튼이 한 줄로 정렬되게 합니다. */
+tbody tr.tk-draft-row td.tk-actions-cell {
+  padding: 4px 12px;
+  border-bottom: 1px solid #eef0f4;
+}
+
+/* 임시 행과 편집 행 안의 INPUT/Select는 셀 넓이의 100%를 채웁니다. */
+.tk-row-control {
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+}
+
+/* ---------- "편집"을 누른 행: 인라인 편집 행 ---------- */
+
+/* 편집 중인 행은 셀이 입력 컨트롤로 바뀌며, 임시 행(노란색)과 구분되게 옅은 파란색으로 보여줍니다. */
+tbody tr.tk-edit-row {
+  background: #f0f7ff;
+}
+
+tbody tr.tk-edit-row td {
+  padding: 4px 6px;
+  border-bottom: 1px solid #d6e4f5;
+}
+
+/* 다만 관리 칸(저장/취소)은 데이터 행의 관리 칸(편집/삭제)과 서식을 맞춥니다. */
+tbody tr.tk-edit-row td.tk-actions-cell {
+  padding: 4px 12px;
+  border-bottom: 1px solid #eef0f4;
+}
+
+/* 정렬 가능한 컬럼 헤더입니다. 클릭하면 오름/내림차순이 바뀝니다. */
+th.tk-sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+th.tk-sortable:hover {
+  filter: brightness(1.18);
+}
+
+/* 정렬 방향 표시: 기본 ↕, 오름차순 ▲, 내림차순 ▼ */
+th.tk-sortable::after {
+  content: "↕";
+  margin-left: 5px;
+  font-size: 11px;
+  opacity: 0.55;
+}
+
+th.tk-sortable.is-sorted-asc::after {
+  content: "▲";
+  opacity: 1;
+}
+
+th.tk-sortable.is-sorted-desc::after {
+  content: "▼";
+  opacity: 1;
+}

@@ -81,8 +81,8 @@
       }
 
       rememberUserId(requestData.user_id);
-      // 로그인이 끝나면 작업 목록 화면으로 이동합니다.
-      window.location.assign('/schedule/job_ui');
+      // 로그인이 끝나면 Home(부서과제 관리) 화면으로 이동합니다.
+      window.location.assign('/task_manager/dept');
     } catch (error) {
       errorMessage.textContent = error.message || '요청에 실패했습니다.';
     }

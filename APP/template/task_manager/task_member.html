@@ -1,18 +1,17 @@
 {% extends "base.html" %}
 {% block title %}구성원 과제 상세 - Python 스케줄러{% endblock %}
 {% block styles %}
-<link rel="stylesheet" href="/static/css/task_board.css?v=1">
-<link rel="stylesheet" href="/static/css/task_member.css?v=1">
+<link rel="stylesheet" href="/static/css/task_board.css">
+<link rel="stylesheet" href="/static/css/task_member.css">
 {% endblock %}
 {% block scripts %}
-<script src="/static/js/task_member.js?v=1" defer></script>
+<script src="/static/js/task_member.js" defer></script>
 {% endblock %}
 {% block content %}
 <section class="page-heading tb-heading">
   <div>
     <p class="eyebrow">MEMBER DETAIL</p>
     <h1>구성원 과제 상세</h1>
-    <p class="muted" id="tmd-scope-note">현황을 불러오는 중입니다...</p>
   </div>
   <div class="tb-filters">
     <label class="tb-filter-label" for="tmd-member" id="tmd-member-label" hidden>구성원</label>
@@ -64,7 +63,6 @@
   <div class="panel-heading">
     <div>
       <h2>상태 구성</h2>
-      <p class="muted">상태별 과제 비율을 한 줄 막대로 보여줍니다</p>
     </div>
   </div>
   <div class="tmd-status-bar" id="tmd-status-bar" role="img" aria-label="상태별 과제 구성 막대"></div>
@@ -76,7 +74,6 @@
   <div class="panel-heading">
     <div>
       <h2>살펴볼 과제</h2>
-      <p class="muted">기한 초과·서브아이템 기한 초과·시작 지연·업데이트 정체(14일)·보류 과제를 자동으로 분류합니다</p>
     </div>
     <span class="tb-count-chip" id="tmd-risk-count"></span>
   </div>
@@ -103,7 +100,6 @@
   <div class="panel-heading">
     <div>
       <h2>앞으로 예정된 일정</h2>
-      <p class="muted">오늘 이후에 시작하는 과제·서브아이템입니다. D-값이 작을수록 임박했습니다.</p>
     </div>
   </div>
   <ul class="tb-upcoming" id="tmd-upcoming">

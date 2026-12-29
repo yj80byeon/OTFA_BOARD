@@ -1,5 +1,24 @@
 <!doctype html>
-<html lang="ko">
+{% set task_group_active = request.url.path.startswith('/task_manager/') %}
+{% set sched_group_active = request.url.path.startswith(('/schedule/', '/files/', '/log/', '/dashboard/')) %}
+{% set ref_group_active = request.url.path.startswith(('/tool_kit/', '/user/')) %}
+{# 관리자 이상 권한 판정 + 개인/관리자 보기 모드(세션 tm_view_mode, 기본=개인).
+   모드는 관리자 전용 메뉴 표시에 반영되고, 과제 조회 범위·칸반·구성원상세는
+   API가 세션 모드로 따로 판정합니다(_is_admin_view). 수정/삭제 권한은 모드와
+   무관하게 계정 레벨을 따릅니다. view_mode는 body 속성(data-view-mode)과
+   상단바 스위치 상태에도 쓰입니다. #}
+{% set is_admin = user and user.level in ["super", "admin"] %}
+{% set view_mode = "admin" if (is_admin and request.session.get("tm_view_mode") == "admin") else "personal" %}
+<html
+  lang="ko"
+  {# 첫 페인트 전에 펼칠 그룹을 미리 채웁니다: 현재 페이지 활성 메뉴가 든 그룹.
+     저장된 상태가 있으면 sidebar-state.js가 이를 덮어씁니다. #}
+  data-sidebar-open-groups="{{ (
+      (['task'] if task_group_active else [])
+    + (['sched'] if sched_group_active else [])
+    + (['ref'] if ref_group_active else [])
+  ) | join(' ') }}"
+>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,17 +26,17 @@
   <meta name="csrf-token" content="{{ csrf_token|default(request.session.get('csrf_token', '')) }}">
   <title>{% block title %}Python 스케줄러{% endblock %}</title>
   <script src="/static/js/sidebar-state.js"></script>
-  <link rel="stylesheet" href="/static/css/common.css?v=2">
+  <link rel="stylesheet" href="/static/css/common.css">
   <!-- 각 화면은 필요한 CSS와 JavaScript 파일을 이 자리에 추가합니다. -->
   {% block styles %}{% endblock %}
   <script src="/static/js/common.js" defer></script>
   {% block scripts %}{% endblock %}
 </head>
-<body data-user-level="{{ user.level if user else '' }}" data-user-id="{{ user.id if user else '' }}">
+<body data-user-level="{{ user.level if user else '' }}" data-user-id="{{ user.id if user else '' }}" data-view-mode="{{ view_mode }}">
   <div class="app-shell">
     <aside class="sidebar" id="app-sidebar">
       <div class="sidebar-header">
-      <a class="brand" href="/schedule/job_ui" aria-label="Python 스케줄러">
+      <a class="brand" href="/task_manager/dept" aria-label="Python 스케줄러">
         <div class="otfa_box">
           <span class="otfa-mark-expanded">[ O.T.F.A ]</span>
           <span class="otfa-mark-collapsed">
@@ -52,145 +71,237 @@
       </div>
       <!-- <p class="sidebar-label">작업 공간</p> -->
       <nav class="sidebar-nav" aria-label="주 메뉴">
-        <a
-          href="/schedule/job_ui"
-          class="{% if request.url.path.startswith('/schedule/') %}is-active{% endif %}"
-          aria-label="예약 작업"
-          data-label="예약 작업"
-          {% if request.url.path.startswith('/schedule/') %}aria-current="page"{% endif %}
-        >
-        <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
-          fill="currentColor" viewBox="0 0 24 24" >
-          <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
-          <path d="M20 3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2M4 19V5h16v14z"></path><path d="M13 8h5v2h-5zm-5 .59L6.96 7.54 5.54 8.96 8 11.41l3.46-3.45-1.42-1.42zM13 14h5v2h-5zm-5 .59-1.04-1.05-1.42 1.42L8 17.41l3.46-3.45-1.42-1.42z"></path>
-        </svg>
-        <span class="sidebar-nav-label">예약 작업</span></a>
-        <a
-          href="/task_manager/dept"
-          class="{% if request.url.path.startswith('/task_manager/dept') %}is-active{% endif %}"
-          aria-label="부서 과제"
-          data-label="부서 과제"
-          {% if request.url.path.startswith('/task_manager/dept') %}aria-current="page"{% endif %}
-        >
-        <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
-          fill="currentColor" viewBox="0 0 24 24" >
-          <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
-          <path d="M4 4h4v4H4zm0 6h4v4H4zm0 6h4v4H4zM10 5h10v2H10zm0 6h10v2H10zm0 6h10v2H10z"></path>
-        </svg>
-        <span class="sidebar-nav-label">부서 과제</span></a>
-        <a
-          href="/task_manager/indi"
-          class="{% if request.url.path.startswith('/task_manager/indi') %}is-active{% endif %}"
-          aria-label="개인 과제"
-          data-label="개인 과제"
-          {% if request.url.path.startswith('/task_manager/indi') %}aria-current="page"{% endif %}
-        >
-        <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
-          fill="currentColor" viewBox="0 0 24 24" >
-          <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
-          <path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5m0 2c-4 0-8 2-8 5v3h16v-3c0-3-4-5-8-5"></path>
-        </svg>
-        <span class="sidebar-nav-label">개인 과제</span></a>
-        <a
-          href="/task_manager/board"
-          class="{% if request.url.path.startswith('/task_manager/board') %}is-active{% endif %}"
-          aria-label="과제 대시보드"
-          data-label="과제 대시보드"
-          {% if request.url.path.startswith('/task_manager/board') %}aria-current="page"{% endif %}
-        >
-        <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
-          fill="currentColor" viewBox="0 0 24 24" >
-          <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
-          <path d="M4 18h16v2H4zM6 10h3v8H6zm5-6h3v14h-3zm5 4h3v10h-3z"></path>
-        </svg>
-        <span class="sidebar-nav-label">과제 대시보드</span></a>
-        <a
-          href="/task_manager/kanban"
-          class="{% if request.url.path.startswith('/task_manager/kanban') %}is-active{% endif %}"
-          aria-label="과제 칸반"
-          data-label="과제 칸반"
-          {% if request.url.path.startswith('/task_manager/kanban') %}aria-current="page"{% endif %}
-        >
-        <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
-          fill="currentColor" viewBox="0 0 24 24" >
-          <path d="M4 4h4v16H4zm6 0h4v10h-4zm6 0h4v13h-4z"></path>
-        </svg>
-        <span class="sidebar-nav-label">과제 칸반</span></a>
-        <a
-          href="/task_manager/member"
-          class="{% if request.url.path.startswith('/task_manager/member') %}is-active{% endif %}"
-          aria-label="구성원 상세"
-          data-label="구성원 상세"
-          {% if request.url.path.startswith('/task_manager/member') %}aria-current="page"{% endif %}
-        >
-        <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
-          fill="currentColor" viewBox="0 0 24 24" >
-          <path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v10h14V7zM9 9a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm-2 8c.5-1.5 1.6-2 3-2s2.5.5 3 2zm8-6h4v2h-4zm0 4h4v2h-4z"></path>
-        </svg>
-        <span class="sidebar-nav-label">구성원 상세</span></a>
-        {% if user and user.level in ["super", "admin"] %}
-        <a
-          href="/user/user_list"
-          class="{% if request.url.path.startswith('/user/user_list') %}is-active{% endif %}"
-          aria-label="사용자 관리"
-          data-label="사용자 관리"
-          {% if request.url.path.startswith('/user/user_list') %}aria-current="page"{% endif %}
-        >
-        <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
-          fill="currentColor" viewBox="0 0 24 24" >
-          <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
-          <path d="M12 7c-2 0-3.5 1.5-3.5 3.5S10 14 12 14s3.5-1.5 3.5-3.5S14 7 12 7m0 5c-.88 0-1.5-.62-1.5-1.5S11.12 9 12 9s1.5.62 1.5 1.5S12.88 12 12 12"></path><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2M8.18 19c.41-1.16 1.51-2 2.82-2h2c1.3 0 2.4.84 2.82 2H8.19Zm9.71 0a5 5 0 0 0-4.9-4h-2c-2.41 0-4.43 1.72-4.9 4h-1.1V5h14v14z"></path>
-        </svg>
-        <span class="sidebar-nav-label">사용자 관리</span></a>
-        <a
-          href="/files/file_manage"
-          class="{% if request.url.path.startswith('/files/file_manage') %}is-active{% endif %}"
-          aria-label="파일관리"
-          data-label="파일관리"
-          {% if request.url.path.startswith('/files/file_manage') %}aria-current="page"{% endif %}
-        >
-<svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
-fill="currentColor" viewBox="0 0 24 24" >
-<!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
-<path d="M21.53 5.15a.99.99 0 0 0-.97-.04l-10 5a1 1 0 0 0-.55.89v10a1 1 0 0 0 1 1c.15 0 .31-.04.45-.11l10-5a1 1 0 0 0 .55-.89V6c0-.35-.18-.67-.47-.85ZM20 15.38l-8 4v-7.76l8-4z"></path><path d="m16.55 3.11-10 5A1 1 0 0 0 6 9v10h2V9.62l9.45-4.72-.89-1.79Z"></path><path d="m12.55 1.11-10 5A1 1 0 0 0 2 7v10h2V7.62l9.45-4.73-.89-1.79Z"></path>
-</svg>
-        <span class="sidebar-nav-label">파일관리</span></a>
-        <a
-          href="/log/log_view"
-          class="{% if request.url.path.startswith('/log/log_view') %}is-active{% endif %}"
-          aria-label="로그 조회"
-          data-label="로그 조회"
-          {% if request.url.path.startswith('/log/log_view') %}aria-current="page"{% endif %}
-        >
-        <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
-          fill="currentColor" viewBox="0 0 24 24" >
-          <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
-          <path d="M20 6h-1V4c0-1.1-.9-2-2-2H7c-1.1 0-2 .9-2 2v2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2M7 4h10v2H7zM6 8h14v2H4V8zM4 20v-8h16v8z"></path><path d="M8 13c-1.65 0-3 1.35-3 3s1.35 3 3 3 3-1.35 3-3-1.35-3-3-3m0 4c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1m8-4c-1.65 0-3 1.35-3 3s1.35 3 3 3 3-1.35 3-3-1.35-3-3-3m0 4c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1"></path>
-        </svg>
-        <span class="sidebar-nav-label">로그 조회</span></a>
-        <a
-          href="/dashboard/dashboard"
-          class="{% if request.url.path.startswith('/dashboard/dashboard') %}is-active{% endif %}"
-          aria-label="대시보드"
-          data-label="대시보드"
-          {% if request.url.path.startswith('/dashboard/dashboard') %}aria-current="page"{% endif %}
-        >
-        <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
-          fill="currentColor" viewBox="0 0 24 24" >
-          <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
-          <path d="M20 3H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h3.38L6.1 20.55l1.79.89 1.72-3.45h4.76l1.72 3.45 1.79-.89L16.6 18h3.38c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2Zm0 13H4V5h16z"></path><path d="M6 12h4v2H6z"></path>
-        </svg>
-        <span class="sidebar-nav-label">대시보드</span></a>
+        {# 대분류 제목은 해당 대분류의 첫 페이지 링크입니다. 클릭하면 다른 대분류는
+           접고 이 대분류만 슬라이딩으로 펼치면서 첫 페이지로 이동합니다(동작은 common.js). #}
+        <!-- 그룹 1: 과제관리 (모든 사용자에게 표시) -->
+        <section class="sidebar-group {% if task_group_active %}is-active-group{% endif %}" data-group="task">
+          <a class="sidebar-group-toggle" href="/task_manager/dept" aria-expanded="{{ 'true' if task_group_active else 'false' }}" aria-controls="sidebar-group-task">
+            <span class="sidebar-group-label">과제관리</span>
+          </a>
+          <div class="sidebar-group-items" id="sidebar-group-task">
+            <div class="sidebar-group-list">
+            <a
+              href="/task_manager/dept"
+              class="{% if request.url.path.startswith('/task_manager/dept') %}is-active{% endif %}"
+              aria-label="부서과제"
+              data-label="부서과제"
+              {% if request.url.path.startswith('/task_manager/dept') %}aria-current="page"{% endif %}
+            >
+            <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
+              fill="currentColor" viewBox="0 0 24 24" >
+              <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+              <path d="M4 4h4v4H4zm0 6h4v4H4zm0 6h4v4H4zM10 5h10v2H10zm0 6h10v2H10zm0 6h10v2H10z"></path>
+            </svg>
+            <span class="sidebar-nav-label">부서과제</span></a>
+            <a
+              href="/task_manager/indi"
+              class="{% if request.url.path.startswith('/task_manager/indi') %}is-active{% endif %}"
+              aria-label="개인과제"
+              data-label="개인과제"
+              {% if request.url.path.startswith('/task_manager/indi') %}aria-current="page"{% endif %}
+            >
+            <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
+              fill="currentColor" viewBox="0 0 24 24" >
+              <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+              <path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5m0 2c-4 0-8 2-8 5v3h16v-3c0-3-4-5-8-5"></path>
+            </svg>
+            <span class="sidebar-nav-label">개인과제</span></a>
+            <a
+              href="/task_manager/board"
+              class="{% if request.url.path.startswith('/task_manager/board') %}is-active{% endif %}"
+              aria-label="과제대시보드"
+              data-label="과제대시보드"
+              {% if request.url.path.startswith('/task_manager/board') %}aria-current="page"{% endif %}
+            >
+            <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
+              fill="currentColor" viewBox="0 0 24 24" >
+              <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+              <path d="M4 18h16v2H4zM6 10h3v8H6zm5-6h3v14h-3zm5 4h3v10h-3z"></path>
+            </svg>
+            <span class="sidebar-nav-label">과제대시보드</span></a>
+            <a
+              href="/task_manager/kanban"
+              class="{% if request.url.path.startswith('/task_manager/kanban') %}is-active{% endif %}"
+              aria-label="과제칸반"
+              data-label="과제칸반"
+              {% if request.url.path.startswith('/task_manager/kanban') %}aria-current="page"{% endif %}
+            >
+            <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
+              fill="currentColor" viewBox="0 0 24 24" >
+              <path d="M4 4h4v16H4zm6 0h4v10h-4zm6 0h4v13h-4z"></path>
+            </svg>
+            <span class="sidebar-nav-label">과제칸반</span></a>
+            <a
+              href="/task_manager/member"
+              class="{% if request.url.path.startswith('/task_manager/member') %}is-active{% endif %}"
+              aria-label="구성원상세"
+              data-label="구성원상세"
+              {% if request.url.path.startswith('/task_manager/member') %}aria-current="page"{% endif %}
+            >
+            <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
+              fill="currentColor" viewBox="0 0 24 24" >
+              <path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v10h14V7zM9 9a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm-2 8c.5-1.5 1.6-2 3-2s2.5.5 3 2zm8-6h4v2h-4zm0 4h4v2h-4z"></path>
+            </svg>
+            <span class="sidebar-nav-label">구성원상세</span></a>
+            </div>
+          </div>
+        </section>
+
+        <!-- 그룹 2: 스케쥴러 (예약작업은 전체, 나머지는 관리자) -->
+        <section class="sidebar-group {% if sched_group_active %}is-active-group{% endif %}" data-group="sched">
+          <a class="sidebar-group-toggle" href="/schedule/job_ui" aria-expanded="{{ 'true' if sched_group_active else 'false' }}" aria-controls="sidebar-group-sched">
+            <span class="sidebar-group-label">스케쥴러</span>
+          </a>
+          <div class="sidebar-group-items" id="sidebar-group-sched">
+            <div class="sidebar-group-list">
+            <a
+              href="/schedule/job_ui"
+              class="{% if request.url.path.startswith('/schedule/') %}is-active{% endif %}"
+              aria-label="예약작업"
+              data-label="예약작업"
+              {% if request.url.path.startswith('/schedule/') %}aria-current="page"{% endif %}
+            >
+            <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
+              fill="currentColor" viewBox="0 0 24 24" >
+              <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+              <path d="M20 3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2M4 19V5h16v14z"></path><path d="M13 8h5v2h-5zm-5 .59L6.96 7.54 5.54 8.96 8 11.41l3.46-3.45-1.42-1.42zM13 14h5v2h-5zm-5 .59-1.04-1.05-1.42 1.42L8 17.41l3.46-3.45-1.42-1.42z"></path>
+            </svg>
+            <span class="sidebar-nav-label">예약작업</span></a>
+            {# 관리자 전용 메뉴: 관리자 모드로 전환한 관리자 이상에게만 표시 #}
+            {% if is_admin and view_mode == "admin" %}
+            <a
+              href="/files/file_manage"
+              class="{% if request.url.path.startswith('/files/file_manage') %}is-active{% endif %}"
+              aria-label="파일관리"
+              data-label="파일관리"
+              {% if request.url.path.startswith('/files/file_manage') %}aria-current="page"{% endif %}
+            >
+            <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
+              fill="currentColor" viewBox="0 0 24 24" >
+              <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+              <path d="M21.53 5.15a.99.99 0 0 0-.97-.04l-10 5a1 1 0 0 0-.55.89v10a1 1 0 0 0 1 1c.15 0 .31-.04.45-.11l10-5a1 1 0 0 0 .55-.89V6c0-.35-.18-.67-.47-.85ZM20 15.38l-8 4v-7.76l8-4z"></path><path d="m16.55 3.11-10 5A1 1 0 0 0 6 9v10h2V9.62l9.45-4.72-.89-1.79Z"></path><path d="m12.55 1.11-10 5A1 1 0 0 0 2 7v10h2V7.62l9.45-4.73-.89-1.79Z"></path>
+            </svg>
+            <span class="sidebar-nav-label">파일관리</span></a>
+            <a
+              href="/log/log_view"
+              class="{% if request.url.path.startswith('/log/log_view') %}is-active{% endif %}"
+              aria-label="로그조회"
+              data-label="로그조회"
+              {% if request.url.path.startswith('/log/log_view') %}aria-current="page"{% endif %}
+            >
+            <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
+              fill="currentColor" viewBox="0 0 24 24" >
+              <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+              <path d="M20 6h-1V4c0-1.1-.9-2-2-2H7c-1.1 0-2 .9-2 2v2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2M7 4h10v2H7zM6 8h14v2H4V8zM4 20v-8h16v8z"></path><path d="M8 13c-1.65 0-3 1.35-3 3s1.35 3 3 3 3-1.35 3-3-1.35-3-3-3m0 4c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1m8-4c-1.65 0-3 1.35-3 3s1.35 3 3 3 3-1.35 3-3-1.35-3-3-3m0 4c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1"></path>
+            </svg>
+            <span class="sidebar-nav-label">로그조회</span></a>
+            <a
+              href="/dashboard/dashboard"
+              class="{% if request.url.path.startswith('/dashboard/dashboard') %}is-active{% endif %}"
+              aria-label="대시보드"
+              data-label="대시보드"
+              {% if request.url.path.startswith('/dashboard/dashboard') %}aria-current="page"{% endif %}
+            >
+            <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
+              fill="currentColor" viewBox="0 0 24 24" >
+              <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+              <path d="M20 3H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h3.38L6.1 20.55l1.79.89 1.72-3.45h4.76l1.72 3.45 1.79-.89L16.6 18h3.38c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2Zm0 13H4V5h16z"></path><path d="M6 12h4v2H6z"></path>
+            </svg>
+            <span class="sidebar-nav-label">대시보드</span></a>
+            {% endif %}
+            </div>
+          </div>
+        </section>
+
+        <!-- 그룹 3: 기준정보 (관리자 모드의 관리자에게만 표시) -->
+        {% if is_admin and view_mode == "admin" %}
+        <section class="sidebar-group {% if ref_group_active %}is-active-group{% endif %}" data-group="ref">
+          <a class="sidebar-group-toggle" href="/tool_kit/tool_kit" aria-expanded="{{ 'true' if ref_group_active else 'false' }}" aria-controls="sidebar-group-ref">
+            <span class="sidebar-group-label">기준정보</span>
+          </a>
+          <div class="sidebar-group-items" id="sidebar-group-ref">
+            <div class="sidebar-group-list">
+            <a
+              href="/tool_kit/tool_kit"
+              class="{% if request.url.path.startswith('/tool_kit/') %}is-active{% endif %}"
+              aria-label="기준정보"
+              data-label="기준정보"
+              {% if request.url.path.startswith('/tool_kit/') %}aria-current="page"{% endif %}
+            >
+            <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
+              fill="currentColor" viewBox="0 0 24 24" >
+              <path d="M12 2C8.68 2 4 3.24 4 6v12c0 2.76 4.68 4 8 4s8-1.24 8-4V6c0-2.76-4.68-4-8-4m0 2c3.58 0 6 1.32 6 2s-2.42 2-6 2-6-1.32-6-2 2.42-2 6-2m6 14c0 .68-2.42 2-6 2s-6-1.32-6-2v-2.03c1.3.89 3.54 1.53 6 1.53s4.7-.64 6-1.53zm0-5c0 .68-2.42 2-6 2s-6-1.32-6-2V8.97c1.3.89 3.54 1.53 6 1.53s4.7-.64 6-1.53z"></path>
+            </svg>
+            <span class="sidebar-nav-label">기준정보</span></a>
+            <a
+              href="/user/user_list"
+              class="{% if request.url.path.startswith('/user/user_list') %}is-active{% endif %}"
+              aria-label="사용자정보"
+              data-label="사용자정보"
+              {% if request.url.path.startswith('/user/user_list') %}aria-current="page"{% endif %}
+            >
+            <svg  xmlns="http://www.w3.org/2000/svg" width="24" height="24"  
+              fill="currentColor" viewBox="0 0 24 24" >
+              <!--Boxicons v3.0.8 https://boxicons.com | License  https://docs.boxicons.com/free-->
+              <path d="M12 7c-2 0-3.5 1.5-3.5 3.5S10 14 12 14s3.5-1.5 3.5-3.5S14 7 12 7m0 5c-.88 0-1.5-.62-1.5-1.5S11.12 9 12 9s1.5.62 1.5 1.5S12.88 12 12 12"></path><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2M8.18 19c.41-1.16 1.51-2 2.82-2h2c1.3 0 2.4.84 2.82 2H8.19Zm9.71 0a5 5 0 0 0-4.9-4h-2c-2.41 0-4.43 1.72-4.9 4h-1.1V5h14v14z"></path>
+            </svg>
+            <span class="sidebar-nav-label">사용자정보</span></a>
+            </div>
+          </div>
+        </section>
         {% endif %}
       </nav>
     </aside>
     <div class="app-main">
+      {# 상단바 권한 아이콘(Boxicons v4.0.2 | https://boxicons.com 무료 라이선스):
+         super/admin/general 권한별 고정 아이콘을 표시합니다.
+         SVG는 fill=currentColor로 글자색을 상속하고, 크기는 CSS(18px)가 결정합니다. #}
+      {% if user and user.level == 'super' %}
+        {% set level_icon_title = 'super' %}
+        {% set level_icon %}<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><!--Boxicons v4.0.2 https://boxicons.com | License https://docs.boxicons.com/free--><path d="M20.55 6.11 15.5 8.64l-2.58-6.03C12.76 2.24 12.4 2 12 2s-.76.24-.92.61L8.5 8.64 3.45 6.11c-.34-.17-.75-.13-1.06.1-.3.24-.45.62-.37 1l2.83 13.21c.2.92 1.02 1.58 1.96 1.58h10.38c.94 0 1.76-.67 1.96-1.58l2.83-13.21a.99.99 0 0 0-.37-1 .98.98 0 0 0-1.06-.1M6.81 20l-.43-2h11.24l-.43 2zm11.24-4H5.95L4.41 8.82l4.14 2.07c.25.12.53.14.79.04.26-.09.47-.29.58-.54L12 5.53l2.08 4.86c.11.25.32.45.58.54.26.1.55.08.79-.04l4.14-2.07z"></path></svg>{% endset %}
+      {% elif user and user.level == 'admin' %}
+        {% set level_icon_title = 'admin' %}
+        {% set level_icon %}<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><!--Boxicons v4.0.2 https://boxicons.com | License https://docs.boxicons.com/free--><path d="M21 4h-3V3c0-.55-.45-1-1-1H7c-.55 0-1 .45-1 1v1H3c-.55 0-1 .45-1 1v4c0 2.87 2.03 5.28 4.73 5.86A6 6 0 0 0 11 17.91V20H8v2h8v-2h-3v-2.09a6 6 0 0 0 4.27-3.05C19.97 14.27 22 11.87 22 9V5c0-.55-.45-1-1-1M4 9V6h2v6c0 .15.01.31.02.46C4.82 11.77 4 10.49 4 9m8 7c-2.21 0-4-1.79-4-4V4h8v8c0 2.21-1.79 4-4 4m8-7c0 1.48-.82 2.77-2.02 3.46.01-.15.02-.3.02-.46V6h2z"></path></svg>{% endset %}
+      {% elif user %}
+        {% set level_icon_title = 'general' %}
+        {% set level_icon %}<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><!--Boxicons v4.0.2 https://boxicons.com | License https://docs.boxicons.com/free--><path d="M16.85 2.48c-.18-.3-.5-.48-.85-.48H8c-.35 0-.67.18-.85.48l-4 6.5c-.2.32-.2.73 0 1.05L7 16.29v5.72l5-3 5 3v-5.72l3.85-6.26c.2-.32.2-.73 0-1.05zM15.44 15H8.56L5.18 9.5 8.56 4h6.88l3.38 5.5z"></path><path d="m12 6-1.05 2.34-2.45.19 1.94 1.75L9.66 13 12 11.44 14.34 13l-.78-2.72 1.94-1.75-2.45-.19z"></path></svg>{% endset %}
+      {% endif %}
       <header class="app-topbar">
-        
-        <span>작업 자동화 관리</span>
+        {# 상단바 왼쪽: 팀 표시명 + 로그인한 사용자의 소속 분임조 이름(있을 때만)
+           + 개인/관리자 보기 모드 스위치(관리자 이상 권한자에게만 표시) #}
+        <div class="topbar-team">
+          <span>Foundry ETCH기술팀{% if user and user.sdwt %} · {{ user.sdwt }}{% endif %}</span>
+          {% if is_admin %}
+          {# 개인/관리자 보기 모드 스위치(tm-mode-switch와 같은 형태의 세그먼트 토글):
+             기본=개인(thumb 왼쪽). 세그먼트 클릭 → 세션에 모드 저장 → 페이지 리로드
+             로 메뉴·조회 리스트·컬럼이 함께 바뀝니다(동작은 common.js).
+             활성 세그먼트/색은 서버가 렌더한 view_mode 기준입니다.
+             개인 모드에서도 수정/삭제 권한은 계정 레벨(관리자) 그대로입니다. #}
+          <div class="vm-switch{{ ' is-admin' if view_mode == 'admin' }}" id="vm-switch" role="group" aria-label="개인/관리자 보기 모드 전환">
+            <span class="vm-thumb" aria-hidden="true"></span>
+            <button type="button" class="vm-opt{{ ' is-active' if view_mode == 'personal' }}" data-vm-mode="personal" aria-pressed="{{ 'true' if view_mode == 'personal' else 'false' }}">개인</button>
+            <button type="button" class="vm-opt{{ ' is-active' if view_mode == 'admin' }}" data-vm-mode="admin" aria-pressed="{{ 'true' if view_mode == 'admin' else 'false' }}">관리자</button>
+          </div>
+          {% endif %}
+              {% if user["level"] in ("super", "admin") and view_mode == "admin" %}
+    <select
+      id="tm-sdwt-member"
+      class="tm-sdwt-member"
+      aria-label="조회 범위 선택(전체/분임원)"
+      title="전체=모든 과제, 분임원 이름 선택=그 사람이 과제주인인 업무 조회"
+      hidden
+    >
+      <option value="">전체</option>
+    </select>
+    {% endif %}
+        </div>
         {% if user %}
         <div class="topbar-account">
           <div class="account">
+            {# 권한 아이콘: 이름 앞에 표시(super/admin/general 권한별 고정) #}
+            {% if level_icon is defined %}
+            <span class="account-level-icon" role="img" title="{{ level_icon_title }}" aria-label="{{ level_icon_title }}">{{ level_icon | safe }}</span>
+            {% endif %}
             <span class="account-name">{{ user.name }}</span>
             <span class="account-id">[ {{ user.id }} ]</span>
           </div>

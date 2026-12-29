@@ -1,5 +1,6 @@
 // 구성원 과제 상세: 한 명을 골라 그 사람의 담당 과제 현황을 봅니다.
-// 관리자는 구성원 셀렉터로 다른 사람을 볼 수 있고, 구성원은 본인만 봅니다.
+// 관리자 모드의 관리자는 구성원 셀렉터로 다른 사람을 볼 수 있고,
+// 구성원·개인 모드의 관리자는 본인만 봅니다.
 // 데이터는 /task_manager/api/board의 member 파라미터(담당 과제 범위)를 씁니다.
 (() => {
   "use strict";
@@ -19,11 +20,14 @@
   const yearSelect = document.getElementById("tmd-year");
   const refreshButton = document.getElementById("tmd-refresh");
   const errorBox = document.getElementById("tmd-error");
-  const scopeNote = document.getElementById("tmd-scope-note");
 
   const userId = document.body.dataset.userId || "";
   const userLevel = document.body.dataset.userLevel || "";
   const isAdmin = userLevel !== "general" && userLevel !== "";
+  // 보기 모드(개인/관리자): 구성원 셀렉터(남의 과제 조회)는 관리자 모드에서만
+  // 켜집니다. 개인 모드에서는 관리자 계정이라도 본인 현황만 봅니다.
+  const viewMode = document.body.dataset.viewMode || "personal";
+  const scopeAdmin = isAdmin && viewMode === "admin";
 
   let currentYear = "";
   let memberListLoaded = false;
@@ -55,18 +59,17 @@
 
   async function load() {
     try {
-      if (isAdmin && !memberListLoaded) {
+      if (scopeAdmin && !memberListLoaded) {
         await loadMemberOptions();
       }
       const params = new URLSearchParams();
       if (currentYear) params.set("year", currentYear);
-      // 관리자: 선택한 구성원(기본=본인), 구성원: 본인
-      const target = isAdmin ? (memberSelect.value || userId) : userId;
+      // 관리자 모드: 선택한 구성원(기본=본인), 구성원·개인 모드: 본인
+      const target = scopeAdmin ? (memberSelect.value || userId) : userId;
       params.set("member", target);
       const data = await window.requestJson(`/task_manager/api/board?${params.toString()}`);
       errorBox.hidden = true;
-      if (isAdmin && data.years.length) applyYears(data);
-      renderScopeNote(data);
+      if (scopeAdmin && data.years.length) applyYears(data);
       renderKpis(data);
       renderStatusBar(data);
       renderRisks(data);
@@ -107,13 +110,6 @@
       if (year === currentYear) option.selected = true;
       yearSelect.append(option);
     }
-  }
-
-  function renderScopeNote(data) {
-    const who = data.member_name || data.member_id || "나";
-    const prefix = isAdmin ? `${who} 담당 과제` : "내 담당 과제";
-    scopeNote.textContent =
-      `${prefix}: ${data.kpis.total}건 · ${data.year}년 · 오늘 ${data.today}`;
   }
 
   // ---------- 핵심 지표(대시보드와 같은 카드) ----------

@@ -29,6 +29,22 @@ from APP.router.task_manager.router import (
     ensure_default_params,
     router as task_manager_router,
 )
+from APP.router.tool_kit.router import router as tool_kit_router
+
+
+class RevalidatingStaticFiles(StaticFiles):
+    """정적 파일에 "항상 변경 확인" 캐시 정책(Cache-Control: no-cache)을 적용합니다.
+
+    브라우저가 캐시본을 쓰기 전 매번 서버에 "이 파일 바뀌었냐"고 물어봅니다
+    (StaticFiles가 보내는 ETag/Last-Modified 사용). 변경이 없으면 304(본문 재전송
+    없음, 빠름), 있으면 즉시 새 파일을 받습니다. 덕분에 템플릿 링크에 ?v=N 같은
+    캐시버전 접미사가 필요 없습니다 — 파일을 고치고 새로고침하면 바로 반영됩니다.
+    """
+
+    async def get_response(self, path: str, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 def create_app() -> FastAPI:
@@ -92,8 +108,13 @@ def create_app() -> FastAPI:
     )
 
     # CSS, JavaScript 같은 정적 파일은 /static 주소로 제공합니다.
+    # (RevalidatingStaticFiles: 캐시본 사용 전 항상 서버에 변경 여부를 재확인합니다)
     static_dir = Path(__file__).resolve().parent / "static"
-    app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+    app.mount(
+        "/static",
+        RevalidatingStaticFiles(directory=str(static_dir)),
+        name="static",
+    )
 
     # 기능별 URL과 함수를 FastAPI 앱에 등록합니다.
     app.include_router(login_router)
@@ -103,6 +124,7 @@ def create_app() -> FastAPI:
     app.include_router(dashboard_router)
     app.include_router(file_ui_router)
     app.include_router(task_manager_router)
+    app.include_router(tool_kit_router)
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -125,7 +147,8 @@ def create_app() -> FastAPI:
         user = sessions.current_user(request)
         if user:
             logger.session_msg(user["id"], "접속", "index.html")
-            return RedirectResponse("/schedule/job_ui", status_code=303)
+            # Home(루트) 접속 시 부서과제 관리로 보냅니다.
+            return RedirectResponse("/task_manager/dept", status_code=303)
         return RedirectResponse("/login/", status_code=303)
 
     return app

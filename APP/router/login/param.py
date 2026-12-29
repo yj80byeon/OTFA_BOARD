@@ -51,3 +51,9 @@ class InitialAdmin(Credentials):
     dept: str = ""
     email: str = ""
 
+
+class ViewModeRequest(BaseModel):
+    """상단바 개인/관리자 보기 모드 전환 요청입니다."""
+
+    mode: str
+

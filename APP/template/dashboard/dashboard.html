@@ -1,18 +1,17 @@
 {% extends "base.html" %}
 {% block title %}통계 대시보드 - Python 스케줄러{% endblock %}
 {% block styles %}
-<link rel="stylesheet" href="/static/css/dashboard.css?v=19">
+<link rel="stylesheet" href="/static/css/dashboard.css">
 {% endblock %}
 {% block scripts %}
-<script src="/static/vendor/echarts/echarts.min.js?v=5.6.0" defer></script>
-<script src="/static/js/dashboard.js?v=21" defer></script>
+<script src="/static/vendor/echarts/echarts.min.js" defer></script>
+<script src="/static/js/dashboard.js" defer></script>
 {% endblock %}
 {% block content %}
 <section class="page-heading dashboard-heading">
   <div>
     <p class="eyebrow">USAGE OVERVIEW</p>
     <h1>사용현황 대시보드</h1>
-    <p class="muted">사용자 접속, 계정 구성, 예약 작업 실행 현황입니다.</p>
   </div>
 
   <div class="dashboard-filters">
@@ -41,7 +40,6 @@
     <div class="panel-heading">
       <div>
         <h2>부서별 사용자</h2>
-        <!-- <p class="muted">현재 등록된 계정 수</p> -->
       </div>
     </div>
     <div id="department-chart" class="rose-chart" role="img" aria-label="부서별 사용자 그래프"></div>
@@ -51,7 +49,6 @@
     <div class="panel-heading">
       <div>
         <h2>권한별 사용자</h2>
-        <!-- <p class="muted">현재 등록된 계정 수</p> -->
       </div>
     </div>
     <div id="level-chart" class="rose-chart" role="img" aria-label="권한별 사용자 그래프"></div>
@@ -78,7 +75,6 @@
     <div class="panel-heading">
       <div>
         <h2>접속 현황</h2>
-        <p class="muted">선택한 접속 추이 기간의 일별·페이지별 현황</p>
       </div>
     </div>
     <div class="access-chart-controls">
@@ -117,7 +113,6 @@
     <div class="panel-heading">
       <div>
         <h2>날짜·시간별 작업 실행 횟수</h2>
-        <p class="muted">날짜별 카드에 00~23시를 5×5로 배치했습니다. 색이 진할수록 실행 횟수가 많습니다.</p>
       </div>
       <div class="hourly-heatmap-legend" aria-label="작업 실행 횟수 색상 범례">
         <span>적음</span>
@@ -153,7 +148,6 @@
     <div class="panel-heading">
       <div>
         <h2>기준일 작업별 실행 결과</h2>
-        <p class="muted">완료와 실패 횟수를 작업별로 모았습니다.</p>
       </div>
     </div>
     <div class="table-wrap">

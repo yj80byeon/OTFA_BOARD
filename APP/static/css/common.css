@@ -193,10 +193,123 @@ select {
 
 .sidebar-nav {
   display: grid;
+  gap: 12px; /* 그룹 사이의 간격 */
+}
+
+/* ---------- 사이드바 메뉴 그룹 (과제관리/스케쥴러/기준정보) ---------- */
+
+/* 그룹: 제목(토글 버튼) + 하위 메뉴 칸. 하위 메뉴 간격은 기존 메뉴와 동일하게 2px. */
+.sidebar-group {
+  display: grid;
   gap: 2px;
 }
 
-.sidebar-nav a {
+/* 그룹 제목: 작고 옅은 라벨 모양 + 오른쪽 끝 chevron(접힘 표시) 버튼 */
+.sidebar-group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 11px 4px;
+  border: 0;
+  background: none;
+  color: #98a2b3;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-align: left;
+}
+
+.sidebar-group-toggle:hover {
+  color: var(--primary-dark);
+}
+
+/* chevron: 접힌 상태 ▸, 펼친 상태 ▾ (회전 전환) */
+.sidebar-group-toggle::after {
+  content: "▾";
+  font-size: 10px;
+  transform: rotate(-90deg);
+  transition: transform .15s;
+}
+
+/* 현재 페이지 메뉴가 든 그룹: 제목을 강조 색으로 */
+.sidebar-group.is-active-group .sidebar-group-toggle {
+  color: #2470dc;
+}
+
+/* 소분류 슬라이딩: grid-template-rows를 0fr -> 1fr로 전환해 하위 메뉴의
+   높이를 0에서 내용 높이까지 늘립니다. 높이가 커지는 만큼 그 아래 그룹도
+   함께 아래로 밀려 내려갑니다. 접힘(높이 0)이 기본 상태이고, 펼침은 루트
+   속성 data-sidebar-open-groups(열린 그룹 이름 공백 구분)로 표시합니다. */
+.sidebar-group-items {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows .28s ease;
+}
+
+/* overflow: hidden으로 접힌 행(0fr)의 내용이 넘치지 않게 하고,
+   min-height: 0으로 세로가 0까지 줄어들 수 있게 합니다. */
+.sidebar-group-list {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (min-width: 761px) {
+  /* 접힌 상태: 소분류 숨김 + 탭 순서에서 제외
+     (visibility 전환 지연으로 슬라이딩 업이 끝난 뒤에야 숨깁니다) */
+  .sidebar-group-list {
+    visibility: hidden;
+    transition: visibility 0s linear .28s;
+  }
+
+  /* 펼침: 행이 부드러운 전환으로 늘어나고 소분류는 즉시 보여줍니다.
+     아이콘 모드(사이드바 좁게 접힘)에서는 열림 상태를 무시합니다. */
+  html:not(.sidebar-collapsed)[data-sidebar-open-groups~="task"] .sidebar-group[data-group="task"] .sidebar-group-items,
+  html:not(.sidebar-collapsed)[data-sidebar-open-groups~="sched"] .sidebar-group[data-group="sched"] .sidebar-group-items,
+  html:not(.sidebar-collapsed)[data-sidebar-open-groups~="ref"] .sidebar-group[data-group="ref"] .sidebar-group-items {
+    grid-template-rows: 1fr;
+  }
+
+  html:not(.sidebar-collapsed)[data-sidebar-open-groups~="task"] .sidebar-group[data-group="task"] .sidebar-group-list,
+  html:not(.sidebar-collapsed)[data-sidebar-open-groups~="sched"] .sidebar-group[data-group="sched"] .sidebar-group-list,
+  html:not(.sidebar-collapsed)[data-sidebar-open-groups~="ref"] .sidebar-group[data-group="ref"] .sidebar-group-list {
+    visibility: visible;
+    transition: none;
+  }
+
+  /* 펼침: chevron을 아래로 */
+  html:not(.sidebar-collapsed)[data-sidebar-open-groups~="task"] .sidebar-group[data-group="task"] .sidebar-group-toggle::after,
+  html:not(.sidebar-collapsed)[data-sidebar-open-groups~="sched"] .sidebar-group[data-group="sched"] .sidebar-group-toggle::after,
+  html:not(.sidebar-collapsed)[data-sidebar-open-groups~="ref"] .sidebar-group[data-group="ref"] .sidebar-group-toggle::after {
+    transform: none;
+  }
+}
+
+/* 아이콘 모드(사이드바 좁게 접힘): 그룹 제목은 감추고 모든 메뉴 아이콘을
+   보여 주므로, 그룹의 열림/접힘 상태와 상관없이 항상 모두 표시합니다. */
+html.sidebar-collapsed .sidebar-group-items {
+  grid-template-rows: 1fr;
+}
+
+html.sidebar-collapsed .sidebar-group-list {
+  visibility: visible;
+  transition: none;
+}
+
+/* 동작 줄이기를 설정한 사용자에게는 슬라이딩 애니메이션을 재생하지 않습니다. */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-group-items,
+  .sidebar-group-list,
+  .sidebar-group-toggle::after {
+    transition: none;
+  }
+}
+
+/* 소분류 메뉴 링크 스타일 — 대분류 제목(.sidebar-group-toggle)은 링크이지만
+   목록 밖에 있으므로 의도적으로 제외합니다. */
+.sidebar-group-list a {
   position: relative;
   display: flex;
   min-height: 42px;
@@ -211,16 +324,16 @@ select {
   transition: background .15s, color .15s;
 }
 
-.sidebar-nav a svg {
+.sidebar-group-list a svg {
   flex: 0 0 24px;
 }
 
-.sidebar-nav a:hover {
+.sidebar-group-list a:hover {
   background: #eeeff0;
   color: var(--primary-dark);
 }
 
-.sidebar-nav a.is-active {
+.sidebar-group-list a.is-active {
   background: #e8eef4;
   border-right-color: #2470dc;
   color: #2470dc;
@@ -250,7 +363,8 @@ select {
   html.sidebar-collapsed .app-shell .otfa-mark-expanded,
   html.sidebar-collapsed .app-shell .otfa_text,
   html.sidebar-collapsed .app-shell .brand-name,
-  html.sidebar-collapsed .app-shell .sidebar-nav-label {
+  html.sidebar-collapsed .app-shell .sidebar-nav-label,
+  html.sidebar-collapsed .app-shell .sidebar-group-toggle {
     display: none;
   }
 
@@ -262,13 +376,13 @@ select {
     transform: rotate(180deg);
   }
 
-  html.sidebar-collapsed .app-shell .sidebar-nav a {
+  html.sidebar-collapsed .app-shell .sidebar-group-list a {
     justify-content: center;
     gap: 0;
     padding: 9px 0;
   }
 
-  html.sidebar-collapsed .app-shell .sidebar-nav a::after {
+  html.sidebar-collapsed .app-shell .sidebar-group-list a::after {
     position: absolute;
     top: 50%;
     left: calc(100% + 8px);
@@ -288,8 +402,8 @@ select {
     transition: opacity .15s, transform .15s, visibility .15s;
   }
 
-  html.sidebar-collapsed .app-shell .sidebar-nav a:hover::after,
-  html.sidebar-collapsed .app-shell .sidebar-nav a:focus-visible::after {
+  html.sidebar-collapsed .app-shell .sidebar-group-list a:hover::after,
+  html.sidebar-collapsed .app-shell .sidebar-group-list a:focus-visible::after {
     opacity: 1;
     transform: translate(0, -50%);
     visibility: visible;
@@ -312,6 +426,20 @@ select {
 .account-id {
   color: var(--muted);
   font-size: 12px;
+}
+
+/* 이름 앞의 권한 아이콘(상단바 오른쪽): super/admin/general 권한별 고정 아이콘.
+   SVG는 fill=currentColor로 글자색(ink)을 상속받고, 크기는 18px로 조정합니다. */
+.account-level-icon {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  color: var(--ink);
+}
+
+.account-level-icon svg {
+  width: 18px;
+  height: 18px;
 }
 
 .app-main {
@@ -353,9 +481,91 @@ select {
   white-space: nowrap;
 }
 
+/* ---------- 개인/관리자 보기 모드 스위치 (상단바 #vm-switch, 관리자 이상 전용) ----------
+   tm-mode-switch(보기/편집)와 같은 형태의 세그먼트 토글입니다:
+   - 개인(기본): thumb 왼쪽, 회색 트랙 + 파란색 활성 글자.
+   - 관리자(.is-admin): thumb가 오른쪽으로 슬라이드, 트랙/테두리가 붉은빛
+     계열로 전환(tm-mode-switch의 편집모드 처리와 같은 방식).
+   세그먼트 클릭 → 세션에 모드 저장 → 페이지 리로드(common.js)로
+   메뉴·조회 리스트가 함께 바뀝니다. */
+.topbar-team {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.vm-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  padding: 3px;
+  background: #e9edf3;
+  border: 1px solid var(--line, #d8dada);
+  border-radius: 9px;
+}
+.vm-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  bottom: 3px;
+  width: calc(50% - 3px);
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 18%);
+  transition: transform 0.2s ease;
+  z-index: 0;
+}
+.vm-switch.is-admin .vm-thumb {
+  transform: translateX(100%);
+}
+.vm-opt {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 52px;
+  padding: 7px 15px;
+  border: 0;
+  background: transparent;
+  color: #667085;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+.vm-opt:hover:not(.is-active) {
+  color: var(--ink, #1f2937);
+}
+.vm-opt.is-active {
+  color: var(--primary-dark, #1d4ed8);
+}
+.vm-opt:focus-visible {
+  outline: 2px solid #9fc9ff;
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+/* 전환 요청 중에는 중복 클릭을 막습니다. */
+.vm-opt:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+/* 관리자 모드 = 붉은색 계열 */
+.vm-switch.is-admin {
+  background: #f9e0e0;
+  border-color: #e6b1b1;
+}
+.vm-switch.is-admin .vm-thumb {
+  box-shadow: 0 1px 2px rgb(196 50 50 / 22%);
+}
+.vm-switch.is-admin .vm-opt.is-active {
+  color: var(--danger, #c43232);
+}
+
 /* 페이지의 본문 너비를 제한하고 가운데에 배치합니다. */
 .container {
-  width: min(95%, 100%);
+  width: min(100%, 100%);
   margin: 20px auto 64px;
   padding: 0 clamp(20px, 4vw, 56px);
 }
@@ -681,7 +891,26 @@ select:focus {
     gap: 4px;
   }
 
-  .sidebar-nav a {
+  /* 모바일: 그룹 구조를 평탄화해 기존 한 줄형 랩핑 메뉴를 유지합니다 —
+     그룹 제목은 클릭 없는 인라인 라벨로 보여주고 하위 메뉴는 항상 펼침. */
+  .sidebar-group,
+  .sidebar-group-items,
+  .sidebar-group-list {
+    display: contents;
+  }
+
+  .sidebar-group-toggle {
+    align-self: center;
+    justify-content: flex-start;
+    padding: 7px 4px 7px 0;
+    pointer-events: none;
+  }
+
+  .sidebar-group-toggle::after {
+    content: none;
+  }
+
+  .sidebar-group-list a {
     min-height: 36px;
     padding: 7px 10px;
     font-size: 13px;
@@ -704,5 +933,12 @@ select:focus {
   .app-topbar {
     height: 42px;
     padding: 0 16px;
+  }
+
+  /* 좁은 화면: 보기 모드 스위치를 조금 작게(상단바 42px에 맞게). */
+  .vm-opt {
+    min-width: 40px;
+    padding: 5px 10px;
+    font-size: 12px;
   }
 }

@@ -1,18 +1,21 @@
 {% extends "base.html" %}
+{# 보기 모드(개인/관리자): base.html과 동일 규칙으로 계산합니다. 구성원별
+   업무 현황 패널은 관리자 모드에서만 렌더됩니다(데이터도 개인 모드에서는
+   서버가 빈 목록을 줍니다). #}
+{% set view_mode = "admin" if (user and user.level in ("super", "admin") and request.session.get("tm_view_mode") == "admin") else "personal" %}
 {% block title %}과제 대시보드 - Python 스케줄러{% endblock %}
 {% block styles %}
-<link rel="stylesheet" href="/static/css/task_board.css?v=1">
+<link rel="stylesheet" href="/static/css/task_board.css">
 {% endblock %}
 {% block scripts %}
-<script src="/static/vendor/echarts/echarts.min.js?v=5.6.0" defer></script>
-<script src="/static/js/task_board.js?v=1" defer></script>
+<script src="/static/vendor/echarts/echarts.min.js" defer></script>
+<script src="/static/js/task_board.js" defer></script>
 {% endblock %}
 {% block content %}
 <section class="page-heading tb-heading">
   <div>
     <p class="eyebrow">TASK BOARD</p>
     <h1>과제 대시보드</h1>
-    <p class="muted" id="tb-scope-note">현황을 불러오는 중입니다...</p>
   </div>
   <div class="tb-filters">
     <label class="tb-filter-label" for="tb-year">계획년도</label>
@@ -63,7 +66,6 @@
     <div class="panel-heading">
       <div>
         <h2>상태 분포</h2>
-        <p class="muted">과제 상태별 개수</p>
       </div>
     </div>
     <div id="tb-status-chart" class="tb-chart" role="img" aria-label="상태 분포 도넛 차트"></div>
@@ -73,7 +75,6 @@
     <div class="panel-heading">
       <div>
         <h2>대분류별 과제</h2>
-        <p class="muted">효과파악 대분류별 완료/미완</p>
       </div>
     </div>
     <div id="tb-category-chart" class="tb-chart" role="img" aria-label="대분류별 과제 분포 막대 차트"></div>
@@ -83,7 +84,6 @@
     <div class="panel-heading">
       <div>
         <h2>월별 완료 추이</h2>
-        <p class="muted">실적 종료일 기준 완료 과제 수</p>
       </div>
     </div>
     <div id="tb-monthly-chart" class="tb-chart" role="img" aria-label="월별 완료 추이 막대 차트"></div>
@@ -95,7 +95,6 @@
   <div class="panel-heading">
     <div>
       <h2>살펴볼 과제</h2>
-      <p class="muted">기한 초과·서브아이템 기한 초과·시작 지연·업데이트 정체(14일)·보류 과제를 자동으로 분류합니다</p>
     </div>
     <span class="tb-count-chip" id="tb-risk-count"></span>
   </div>
@@ -123,7 +122,6 @@
   <div class="panel-heading">
     <div>
       <h2>앞으로 예정된 일정</h2>
-      <p class="muted">오늘 이후에 시작하는 과제·서브아이템입니다. D-값이 작을수록 임박했습니다.</p>
     </div>
   </div>
   <ul class="tb-upcoming" id="tb-upcoming">
@@ -131,13 +129,12 @@
   </ul>
 </article>
 
-<!-- 5. 구성원별 업무 현황: 관리자 전용 코칭 패널 -->
-{% if user["level"] in ("super", "admin") %}
+<!-- 5. 구성원별 업무 현황: 관리자 모드 전용 코칭 패널(개인 모드에서는 숨김) -->
+{% if user["level"] in ("super", "admin") and view_mode == "admin" %}
 <article class="panel tb-panel" id="tb-member-panel">
   <div class="panel-heading">
     <div>
       <h2>구성원별 업무 현황</h2>
-      <p class="muted">위험 신호가 많은 구성원부터 정렬됩니다. 과제가 0건인 구성원도 표시되어 등록 공백을 확인할 수 있습니다.</p>
     </div>
   </div>
   <div class="table-wrap">

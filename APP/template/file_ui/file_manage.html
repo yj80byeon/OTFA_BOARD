@@ -1,13 +1,12 @@
 {% extends "base.html" %}
 {% block title %}파일관리 - Python 스케줄러{% endblock %}
-{% block styles %}<link rel="stylesheet" href="/static/css/file_ui.css?v=5">{% endblock %}
-{% block scripts %}<script src="/static/js/file_ui.js?v=5" defer></script>{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/file_ui.css">{% endblock %}
+{% block scripts %}<script src="/static/js/file_ui.js" defer></script>{% endblock %}
 {% block content %}
 <section class="page-heading">
   <div>
     <p class="eyebrow">USER FILES</p>
     <h1>파일관리</h1>
-    <p class="muted">USER_FILE에 저장된 작업용 Python 파일을 확인하고 새 파일을 추가합니다.</p>
   </div>
 </section>
 
@@ -16,7 +15,6 @@
     <div class="panel-heading">
       <div>
         <h2>작업 파일</h2>
-        <!-- <p class="muted">USER_FILE 폴더의 .py 파일</p> -->
       </div>
       <button class="button button-quiet" id="refresh-scripts" type="button">새로고침</button>
     </div>
@@ -39,7 +37,6 @@
     <div class="panel-heading">
       <div>
         <h2 id="editor-title">파일을 선택하세요</h2>
-        <p class="muted" id="editor-hint">선택한 파일의 내용이 여기에 표시됩니다.</p>
       </div>
       <div class="script-header-actions">
         <button class="button button-quiet" id="edit-script" type="button" disabled>편집</button>

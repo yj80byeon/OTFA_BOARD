@@ -16,14 +16,12 @@
     {% include "login/_header.html" %}
     <section class="account-page-content" data-slide-panel>
     {% if mode == "forgot_id" %}
-    <p class="muted">가입할 때 입력한 이름과 부서를 입력해 주세요.</p>
     <form id="forgot-id-form" class="form-stack">
       <label>이름<input name="name" required maxlength="100" autocomplete="name"></label>
       <label>부서<input name="dept" maxlength="100"></label>
       <button class="button button-primary button-wide" type="submit">아이디 확인</button>
     </form>
     {% elif mode == "forgot_password" %}
-    <p class="muted">등록된 이메일로 받은 10자리 코드를 입력해 새 비밀번호를 설정합니다.</p>
     <form id="reset-request-form" class="form-stack">
       <label>아이디<input name="user_id" required maxlength="80" autocomplete="username"></label>
       <label>이메일<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
@@ -36,7 +34,6 @@
       <button class="button button-primary button-wide" type="submit">비밀번호 변경</button>
     </form>
     {% elif mode == "signup" %}
-    <p class="muted">이름, 이메일, 아이디와 비밀번호를 입력하면 바로 가입됩니다.</p>
     <form id="signup-form" class="form-stack">
       <label>이름<input name="name" required maxlength="100" autocomplete="name"></label>
       <label>부서 <span class="optional">(선택)</span><input name="dept" maxlength="100"></label>
@@ -48,7 +45,6 @@
     </form>
     {% else %}
     <h1>이메일 인증</h1>
-    <p class="muted">가입 시 입력한 아이디와 이메일, 메일로 받은 10자리 코드를 입력해 주세요.</p>
     <form id="verify-email-form" class="form-stack">
       <label>아이디<input name="user_id" required maxlength="80" autocomplete="username"></label>
       <label>이메일<input name="email" type="email" required maxlength="254" autocomplete="email"></label>

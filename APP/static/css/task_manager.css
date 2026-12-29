@@ -17,7 +17,7 @@
   flex-wrap: wrap;
 }
 
-/* 제목줄 오른쪽 그룹: 관리자 보기 체크박스 + 썸네일 스트립을 함께 배치 */
+/* 제목줄 오른쪽 그룹: 조회 범위 셀렉터 + 썸네일 스트립을 함께 배치 */
 .tm-head-right {
   display: flex;
   align-items: center;
@@ -25,23 +25,30 @@
   gap: 10px;
 }
 
-/* 관리자 보기 체크박스(관리자 전용): 체크 시 전체 과제 조회 대상 */
-.tm-admin-view {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
+/* 조회 범위 셀렉터(제목줄 오른쪽, 관리자 모드 전용): 툴바 .tm-org-filter와 같은
+   그릇에 제목줄 크기에 맞춰 조금 작게. '전체'(기본)=모든 과제(옛 관리자 보기
+   체크와 동일), 분임원 이름 선택=그 사람 담당 업무. 분임원이 없으면 JS가
+   hidden 유지(값은 '전체'). */
+.tm-sdwt-member {
+  min-width: 118px;
+  max-width: 180px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  user-select: none;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.tm-admin-view input {
-  margin: 0;
-  accent-color: var(--primary);
-  cursor: pointer;
+.tm-sdwt-member:focus-visible {
+  outline: 2px solid #9fc9ff;
+  outline-offset: 0;
 }
 
 .tm-head-thumbs {
@@ -204,6 +211,28 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+/* 새로 받은 과제 요청 배너(개인 화면 툴바 가운데): 수락 대기 요청이 있을 때만
+   보이는 빨간 버튼. margin-right:auto — 필터 그룹(margin-right:auto)과 버튼
+   그룹 사이의 공간을 가운데로 정렬합니다.
+   클릭 → 받은 과제 제목 리스트 모달(JS refreshRequestBanner/openRequestListModal). */
+.tm-request-banner {
+  margin-right: auto;
+  padding: 5px 12px;
+  border: 1px solid var(--danger, #c43232);
+  border-radius: 7px;
+  background: #fdecea;
+  color: var(--danger, #c43232);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 200;
+  cursor: pointer;
+}
+
+.tm-request-banner:hover {
+  background: var(--danger, #e99090);
+  color: #fff;
 }
 
 /* 필터 입력창 + 지우기(×) 버튼 */
@@ -371,110 +400,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: -8px;
-}
-
-/* 목표년도 폼: 평소 [라벨]만 표시하고, 목표년도를 누르면
-   [라벨|인풋|수정]로 애니메이션 전환. 수정 버튼은 누르면 저장하고 폼이 접힌다.
-   저장값은 parameters(target_year)에 보관되고 과제추가 모달 계획년도 기본값이 됨. */
-.tm-goal-year {
-  display: inline-flex;
-  align-items: stretch;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--surface);
-  overflow: hidden;
-  max-height: 35px;
-}
-
-/* 라벨 단원 = 수정 모드 트리거(클릭·Enter·Space). 값 단원은 hidden이라 화면에 없음 */
-.tm-goal-year:not(.editing) .tm-goal-year-label {
-  cursor: pointer;
-}
-
-.tm-goal-year-label:focus-visible {
-  outline: 2px solid #9fc9ff;
-  outline-offset: -2px;
-}
-
-.tm-goal-year-label {
-  display: flex;
-  align-items: center;
-  padding: 8px 12px;
-  background: #f3f5f7;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 200;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.tm-goal-year:not(.editing) .tm-goal-year-label:hover {
-  background: #e9eef4;
-}
-
-/* 접기/펼침 단원 공통: 상태 전환 시 너비/투명도/패딩/경선을 애니메이션 */
-.tm-goal-year input,
-.tm-goal-year-save {
-  overflow: hidden;
-  white-space: nowrap;
-  /* flex 항목 기본 min-width:auto는 인풋 고유너비보다 좁게 접는 것을 막는다.
-     0으로 줘야 접힐 때 너비가 실제로 0이 되어 흔적 없이 사라진다. */
-  min-width: 0;
-  flex-shrink: 0; /* 단원 너비 고정: 펼칠 때 줄지 않고 접힐 때 남지 않는다 */
-  transition: width 0.25s ease, opacity 0.2s ease, padding 0.25s ease, border-left-width 0.25s ease;
-}
-
-/* 인풋 + 저장 버튼(수정 상태) */
-.tm-goal-year input {
-  width: 84px;
-  padding: 8px;
-  border: none;
-  border-left: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  font-weight: 200;
-  text-align: center;
-}
-
-.tm-goal-year input:focus-visible {
-  outline: 2px solid #9fc9ff;
-  outline-offset: -2px;
-}
-
-.tm-goal-year-save {
-  padding: 8px 14px;
-  border: none;
-  border-left: 1px solid var(--line);
-  background: var(--canvas);
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 200;
-  cursor: pointer;
-}
-
-.tm-goal-year-save:hover:not(:disabled) {
-  background: #eef3f8;
-}
-
-.tm-goal-year-save:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* 조회 상태(.editing 없음): 인풋 + 수정 버튼 접힘.
-   visibility를 지연 전환해 접힌 요소가 탭 포커스 순서에 남지 않게 한다. */
-.tm-goal-year:not(.editing) input,
-.tm-goal-year:not(.editing) .tm-goal-year-save {
-  width: 0;
-  padding-left: 0;
-  padding-right: 0;
-  border-left-width: 0;
-  opacity: 0;
-  visibility: hidden;
-  transition: width 0.25s ease, opacity 0.2s ease, padding 0.25s ease, border-left-width 0.25s ease, visibility 0s linear 0.25s;
 }
 
 .tm-pager {
@@ -606,6 +531,25 @@
   text-align: left;
 }
 
+/* 담당자 칸 — 배정중인 과제(owner 없음 + 배정 요청 진행중):
+   "배정중(ooo)" 파랑 표시(카드 상태 .is-request와 같은 언어). */
+.tm-table td.tm-owner-assigning {
+  color: var(--primary-dark);
+}
+
+/* 개인 화면 맨 왼쪽 컬럼: 부서과제 뱃지(dept_flag=Y 행만 svg 표시,
+   셀은 .tm-table td의 가운데 정렬 상속) */
+.tm-table .tm-th-badge,
+.tm-table .tm-td-badge {
+  width: 34px;
+  min-width: 34px;
+}
+.tm-dept-badge {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+}
+
 .tm-table tbody tr:nth-child(even) {
   background: #fafcff;
 }
@@ -680,7 +624,7 @@
 
 .tm-actions {
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 6px;
 }
 
@@ -1050,6 +994,17 @@
 .tm-fw-sdwt      { width: 110px; flex: 0 0 auto; }
 .tm-fw-year      { width: 70px; flex: 0 0 auto; text-align: center; }
 .tm-fw-cre_date  { width: 110px; flex: 0 0 auto; min-width: 0; }
+/* 부서과제 표시 필드(개인 모달, 생성일자 오른쪽): 폭 + Yes/No 값 상자 */
+.tm-fw-dept_flag { width: 64px; flex: 0 0 auto; }
+.tm-form-field .tm-deptflag-value {
+  padding: 8px 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 7px;
+  background: #f2f4f7; /* 비활성 입력창과 같은 상자 서식 */
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
 .tm-fw-task_no   { width: 200px; flex: 0 0 auto;  font-size: 13px; }
 .tm-fw-subject   { width: 100%; }
 .tm-fw-owner     { width: 110px; flex: 0 0 auto; }
@@ -1120,6 +1075,82 @@
   border-radius: 7px;
   font-size: 13px;
   font-weight: 650;
+}
+
+/* ---------- [보기/편집] 슬라이드 토글 (부서 화면 #tm-add — 옛 "과제추가" 버튼 자리) ----------
+   세그먼트 토글: thumb(흰색 슬라이드 블록)이 활성 모드를 알려줍니다.
+   - 보기모드(기본): thumb 왼쪽, "보기" 세그먼트 활성(파랑).
+   - 편집모드(.tm-mode-switch.is-edit): thumb가 오른쪽으로 슬라이드(translateX 100%),
+     "편집" 세그먼트 활성. 세그먼트 클릭으로 모드 설정(task_manager.js).
+   thumb 폭 calc(50% - 3px) = 세그먼트 폭(컨테이너 padding 3px·border 1px 보정)이라
+   두 반 칸에 정확히 맞물립니다. 높이는 툴바 버튼(~35px)과 통일. */
+.tm-mode-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  padding: 3px;
+  background: #e9edf3;
+  border: 1px solid var(--line, #d8dada);
+  border-radius: 9px;
+}
+.tm-mode-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  bottom: 3px;
+  width: calc(50% - 3px);
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 18%);
+  transition: transform 0.2s ease;
+  z-index: 0;
+}
+.tm-mode-switch.is-edit .tm-mode-thumb {
+  transform: translateX(100%);
+}
+.tm-mode-opt {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 52px;
+  padding: 7px 15px;
+  border: 0;
+  background: transparent;
+  color: #667085;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+.tm-mode-opt:hover:not(.is-active) {
+  color: var(--ink, #1f2937);
+}
+.tm-mode-opt.is-active {
+  color: var(--primary-dark, #1d4ed8);
+}
+.tm-mode-opt:focus-visible {
+  outline: 2px solid #9fc9ff;
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+/* ---------- 편집모드 = 붉은색 계열 ----------
+   .is-edit(편집모드)일 때 트랙/테두리/활성 글자를 붉은색 계열로 전환합니다:
+   - 트랙: 옅은 붉은 배경 + 붉은 계열 테두리(보기모드의 파란빛 회색 → 붉은빛)
+   - "편집" 활성 글자: 붉은색(--danger)
+   - thumb 그림자: 붉은 계열
+   보기모드(.is-edit 없음)는 기존 파란/회색 계열 유지. */
+.tm-mode-switch.is-edit {
+  background: #f9e0e0;
+  border-color: #e6b1b1;
+}
+.tm-mode-switch.is-edit .tm-mode-thumb {
+  box-shadow: 0 1px 2px rgb(196 50 50 / 22%);
+}
+.tm-mode-switch.is-edit .tm-mode-opt.is-active {
+  color: var(--danger, #c43232);
 }
 
 .tm-required {
